@@ -109,4 +109,38 @@ struct NodeTests {
         let text = String(decoding: try JSONEncoder().encode(result), as: UTF8.self)
         #expect(!text.contains("visible"))
     }
+
+    @Test("a display's own render decodes by display id, round trips, and is what that display's bar gets")
+    func displays() throws {
+        let json = #"""
+        {"content": {"text": "1"}, "classes": "focused",
+         "displays": {"2": {"content": {"text": "4"}}, "3": {"visible": false}}}
+        """#
+        let result = try JSONDecoder().decode(RenderResult.self, from: Data(json.utf8))
+        #expect(result.content == .text("1"))
+        #expect(result.displays.keys.sorted() == [2, 3])
+        #expect(result.on(1) == result, "a display with nothing of its own shows the rest")
+        #expect(result.on(2) == RenderResult(content: .text("4")), "whole, not merged: no classes")
+        #expect(result.on(3).visible == false)
+
+        let again = try JSONDecoder().decode(RenderResult.self, from: try JSONEncoder().encode(result))
+        #expect(again == result)
+        let plain = String(decoding: try JSONEncoder().encode(RenderResult(content: .text("a"))), as: UTF8.self)
+        #expect(!plain.contains("displays"), "omitted when empty")
+    }
+
+    @Test("a display's own render has nothing under it, and a key that is not a display id is refused")
+    func displaysMistakes() throws {
+        let nested = #"{"displays": {"2": {"content": {"text": "a"}, "displays": {"3": {}}}}}"#
+        let result = try JSONDecoder().decode(RenderResult.self, from: Data(nested.utf8))
+        #expect(result.on(2).displays.isEmpty)
+
+        let named = #"{"displays": {"Built-in Retina Display": {}}}"#
+        do {
+            _ = try JSONDecoder().decode(RenderResult.self, from: Data(named.utf8))
+            Issue.record("a display name decoded as an id")
+        } catch let error as DecodingError {
+            #expect(error.contentMessage.contains("display id"))
+        }
+    }
 }

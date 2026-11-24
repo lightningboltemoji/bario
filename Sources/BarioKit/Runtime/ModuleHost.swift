@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Gives up on `work` after `seconds` and throws. The abandoned task keeps running — that is
@@ -72,6 +73,15 @@ public final class ModuleHost {
         /// Whether the item has rendered at least once, including a render that failed or ran
         /// out of budget. An item that has not has nothing to show yet.
         public var rendered = false
+
+        /// The item as the bar on `display` sees it: with that display's own render, if the
+        /// module gave it one.
+        public func on(_ display: CGDirectDisplayID) -> ItemState {
+            guard !result.displays.isEmpty else { return self }
+            var state = self
+            state.result = result.on(display)
+            return state
+        }
     }
 
     /// An open menu, from the style stage's point of view.
@@ -670,5 +680,13 @@ public actor ErrorModule: Module {
             .icon("exclamationmark.triangle.fill", classes: ["icon"]),
             .text(message, classes: ["message"]),
         ]), classes: ["error"], tooltip: message)
+    }
+}
+
+extension Dictionary where Key == String, Value == ModuleHost.ItemState {
+    /// Every item as the bar on `display` sees it. The style stage is handed this, never the
+    /// states themselves, so nothing past it knows that an item can differ from bar to bar.
+    public func on(_ display: CGDirectDisplayID) -> [String: ModuleHost.ItemState] {
+        mapValues { $0.on(display) }
     }
 }

@@ -5,8 +5,8 @@
 #   }
 #
 # One cell per column on the focused display, named after its largest window, with a superscript
-# count when it holds more than one; the focused cell has the class `focused`. A bario item is the
-# same on every bar, so the row follows focus rather than the display it is drawn on.
+# count when it holds more than one; the focused cell has the class `focused`. The row follows focus
+# rather than the display it is drawn on.
 #
 # `--argjson max N` keeps the N columns nearest focus and puts … where the others were. Without it,
 # every column is named. An empty workspace is one cell saying so, with the class `empty`.

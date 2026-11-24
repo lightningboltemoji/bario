@@ -22,8 +22,8 @@ public struct SceneBuilder: Sendable {
                       states: [String: ModuleHost.ItemState],
                       interaction: Interaction = Interaction(),
                       modes: Set<String> = []) -> Scene {
-        layout.layout(styler.style(bar: bar, items: items, states: states, interaction: interaction,
-                                   modes: modes),
+        layout.layout(styler.style(bar: bar, items: items, states: states.on(display.displayID),
+                                   interaction: interaction, modes: modes),
                       on: display)
     }
 }

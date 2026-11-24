@@ -101,6 +101,9 @@ does not react to the pointer at all ([15-interaction.md](15-interaction.md)).
   that restyles every bar when it flips and decides what `when`/`unless` items are laid out.
   Items that come and go transition from `@starting-style` and to `:leaving`
   ([21-sources-modes-arrivals.md](21-sources-modes-arrivals.md)).
+- An item renders once for every bar it is on. A render's `displays` gives a display's bar a
+  render of its own, and each bar is styled with states resolved for it, so nothing past the
+  render stage knows ([25-per-display.md](25-per-display.md)).
 - Renders are cached against the state paths they read, so hover, animation and the hole
   never call a module. An item that has never rendered is not laid out. A module that throws or overruns keeps its last content and wears
   `.stale`; an overrun render still lands when it finishes, unless a newer one has.

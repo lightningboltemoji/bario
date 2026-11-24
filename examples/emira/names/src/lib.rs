@@ -15,8 +15,8 @@
 //! ```
 //!
 //! `source` is the key the source writes under, and `max` keeps the columns nearest focus, with an
-//! ellipsis where the others were; without it every column is named. A bario item is the same on
-//! every bar, so the row follows focus rather than the display it is drawn on.
+//! ellipsis where the others were; without it every column is named. The row follows focus rather
+//! than the display it is drawn on.
 
 use bario_pdk::*;
 use serde_json::{json, Value};

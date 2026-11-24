@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// One node in a content tree: exactly one kind, plus the hooks the stylesheet addresses it
@@ -254,17 +255,30 @@ public struct RenderResult: Sendable, Hashable {
     public var classes: [String]
     public var tooltip: String?
     public var visible: Bool
+    /// What the bar on a particular display shows instead, by its `CGDirectDisplayID`. A bar
+    /// whose display is not here shows the rest. An item is one module rendering once, but
+    /// every display has a bar of its own, and what an item means can differ from one to the
+    /// next: which workspace that display shows, say.
+    public var displays: [CGDirectDisplayID: RenderResult]
 
-    public init(content: Node? = nil, classes: [String] = [], tooltip: String? = nil, visible: Bool = true) {
+    public init(content: Node? = nil, classes: [String] = [], tooltip: String? = nil, visible: Bool = true,
+                displays: [CGDirectDisplayID: RenderResult] = [:]) {
         self.content = content
         self.classes = classes
         self.tooltip = tooltip
         self.visible = visible
+        self.displays = displays
+    }
+
+    /// What the bar on `display` shows: its own render, whole, if it has one, and this
+    /// otherwise.
+    public func on(_ display: CGDirectDisplayID) -> RenderResult {
+        displays[display] ?? self
     }
 }
 
 extension RenderResult: Codable {
-    private enum Keys: String, CodingKey { case content, classes, tooltip, visible }
+    private enum Keys: String, CodingKey { case content, classes, tooltip, visible, displays }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -272,6 +286,18 @@ extension RenderResult: Codable {
         classes = try c.decodeIfPresent(StringList.self, forKey: .classes)?.values ?? []
         tooltip = try c.decodeIfPresent(String.self, forKey: .tooltip)
         visible = try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true
+        displays = [:]
+        for (key, render) in try c.decodeIfPresent([String: RenderResult].self, forKey: .displays) ?? [:] {
+            guard let id = CGDirectDisplayID(key) else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .displays, in: c,
+                    debugDescription: "displays are keyed by display id, a number like \"1\", not '\(key)'")
+            }
+            // One level deep: a display's own render is what that bar shows, with nothing under it.
+            var render = render
+            render.displays = [:]
+            displays[id] = render
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -280,6 +306,10 @@ extension RenderResult: Codable {
         if !classes.isEmpty { try c.encode(classes, forKey: .classes) }
         try c.encodeIfPresent(tooltip, forKey: .tooltip)
         if !visible { try c.encode(false, forKey: .visible) }
+        if !displays.isEmpty {
+            try c.encode(Dictionary(uniqueKeysWithValues: displays.map { (String($0.key), $0.value) }),
+                         forKey: .displays)
+        }
     }
 }
 

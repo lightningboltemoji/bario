@@ -240,6 +240,35 @@ struct FrameLoopTests {
         #expect(left.visible)
     }
 
+    @Test("one render with a display's own result shows that on its display's bar, and the rest elsewhere")
+    func perDisplay() async throws {
+        ModuleRegistry.register("render-test") { _ in RenderModule() }
+        let h = try Harness(#"item "a" module="render-test""#, css: "item.focused { opacity: 0.5 }", bars: 2)
+        await h.host.store.merge(.object(["render": .object([
+            "content": .object(["text": "1"]), "classes": "focused",
+            "displays": .object(["2": .object(["content": .object(["text": "4"])])]),
+        ])]), at: "a")
+        await h.start()
+        for bar in h.loop.bars { h.loop.setBackdrop(FrameLoopTests.checker, for: bar.id) }
+        await h.settle()
+
+        func shown(_ surface: RecordingSurface) -> (text: String?, opacity: Double?) {
+            let item = surface.presentations.last?.scene.allItems.first
+            guard case .text(let text)? = item?.content?.kind else { return (nil, item?.style.opacity) }
+            return (text, item?.style.opacity)
+        }
+        #expect(shown(h.surfaces[0]) == ("1", 0.5), "display 1 has nothing of its own")
+        #expect(shown(h.surfaces[1]) == ("4", 1), "display 2's own, whole: no .focused")
+
+        // Only display 2's changes: the module renders once, and each bar takes its part.
+        await h.host.store.merge(.object(["render": .object([
+            "displays": .object(["2": .object(["content": .object(["text": "5"])])]),
+        ])]), at: "a")
+        await h.settle()
+        #expect(shown(h.surfaces[0]) == ("1", 0.5))
+        #expect(shown(h.surfaces[1]) == ("5", 1))
+    }
+
     @Test("a bar that shows over a full screen app wears fullscreen there, and only there")
     func fullscreenShows() async throws {
         let h = try Harness(#"fullscreen "show"; item "a" module="echo-test"; item "b" module="echo-test" unless="fullscreen""#,
@@ -917,6 +946,15 @@ actor GatedEchoModule: Module {
 
     func release() {
         if held.isEmpty { released += 1 } else { held.removeFirst().resume() }
+    }
+}
+
+/// Decodes its `render` as a WASM module's result is decoded, so a test writes the JSON a guest
+/// would return.
+actor RenderModule: Module {
+    func render(_ state: StateReader) async throws -> RenderResult {
+        guard let json = state.value("render") else { return RenderResult() }
+        return try JSONDecoder().decode(RenderResult.self, from: json.encoded())
     }
 }
 

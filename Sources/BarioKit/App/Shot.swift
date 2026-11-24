@@ -111,7 +111,7 @@ public enum Shot {
         await host.renderPending()
         host.openMenu(item)
         await host.renderPending()
-        let states = host.states
+        let states = host.states.on(display.displayID)
         let menuState = host.menuState(for: item)
         await host.shutdown()
         if let error = menuState?.error { throw OptionError("\(item)'s menu: \(error)") }

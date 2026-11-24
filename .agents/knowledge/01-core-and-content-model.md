@@ -76,7 +76,8 @@ Decoding rules, which are the schema in executable form:
 typed forms — the display list is data that the host paints, and the parser for the op set
 belongs with the painter that consumes it.
 
-`RenderResult` is `{ content, classes, tooltip, visible }` with `visible` defaulting to true.
+`RenderResult` is `{ content, classes, tooltip, visible, displays }` with `visible` defaulting to
+true. `displays` is what a particular display's bar shows instead ([25-per-display.md](25-per-display.md)).
 
 ## Validation
 

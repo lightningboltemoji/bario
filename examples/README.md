@@ -175,8 +175,9 @@ With no Rust toolchain, `names.jq` makes the same row from a second `emira watch
 
 The stylesheet is the same for both, since both draw the same tree.
 
-`workspace/` reads the same source for the focused workspace's name alone, a bubble that stays
-through the guide. `workspace/build.sh` installs it, and
+`workspace/` reads the same source for a workspace's name alone, a bubble that stays through the
+guide: on each display's bar, the workspace that display shows. `workspace/build.sh` installs it,
+and
 
 ```kdl
   item "workspace" module="wasm" path="~/.config/bario/modules/emira-workspace.wasm" {
@@ -184,11 +185,22 @@ through the guide. `workspace/build.sh` installs it, and
   }
 ```
 
+It renders once, with a render of its own for each display emira lists (`displays` in the render
+result; emira's display ids are bario's). The display emira's verbs act on wears `.focused`:
+
+```css
+#workspace         { opacity: 0.55; }
+#workspace.focused { opacity: 1; }
+```
+
+`follow="focus"` puts the focused display's workspace on every bar instead.
+
 With `roll=#true` it draws the name as a `roll` node (below), which turns over as emira pans:
 the old name leaves by the top and the new one comes up from below for a workspace later in key
-order (`1`…`9`, `0`, `a`…`z`), and the other way for an earlier one. It turns only when emira
-pans, when the display now focused shows a workspace it was not showing; focus moving to a
-display already showing its workspace changes the name still.
+order (`1`…`9`, `0`, `a`…`z`), and the other way for an earlier one. Each display's turns when
+that display pans, and another display panning leaves it still. Under `follow="focus"` it turns
+only when the display now focused shows a workspace it was not showing; focus moving to a display
+already showing its workspace changes the name still.
 
 ```kdl
 renderer "roll" path="~/.config/bario/renderers/roll.wasm"

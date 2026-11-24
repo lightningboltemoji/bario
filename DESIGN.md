@@ -97,6 +97,22 @@ Every node takes an optional `class` (a list is fine) and `id`, so the styleshee
 parts of an item: `#battery .pct { font-weight: semibold }`. `classes` at the top level are
 state classes on the item itself, in the waybar sense (`#battery.charging`, `#wifi.off`).
 
+An item renders once, but every display has a bar of its own, and what an item means can differ
+from one display to the next: the workspace each one shows, say. So a render result may carry
+`displays`, what the bar on a particular display shows instead, by display id (the
+`CGDirectDisplayID`, in decimal, as `bario get wallpaper` lists it):
+
+```json
+{ "content": { "text": "1" },
+  "displays": { "1": { "content": { "text": "1" }, "classes": ["focused"] },
+                "3": { "content": { "text": "4" } } } }
+```
+
+Each entry is a render result of its own, shown whole in place of the rest, and a bar whose
+display has none shows the rest. It is still one render, cached as one, and still a pure
+function of state: the module learns the displays from the state it reads, as emira's names
+them by the same id. Nothing after the render stage knows; each bar is styled with its own.
+
 Every node may also take `on-click`, `on-right-click`, `on-scroll` and, for a slider,
 `on-change`, in the action language of an item's own shortcuts (section 8). A node with one is a
 **control**: the pointer hits it, it matches `:hover` and `:active`, and its action runs as the
@@ -432,7 +448,9 @@ the bar's display (below), and `notched`, while the bar splits around a real not
 ### Multiple displays
 
 One config, one bar per display. `bar` can be filtered: `bar display="built-in" { … }`,
-`bar display="external" { … }`, or `bar display="DELL U2723QE"`, most specific wins.
+`bar display="external" { … }`, or `bar display="DELL U2723QE"`, most specific wins. An item
+is one module rendering once for every bar it is on, and a render can give a display a content
+of its own (section 2).
 
 **Height.** The menu bar is a different height on every display (30pt on most under macOS 27,
 38–39pt on a notched MacBook, and not always the same number twice), and a bar laid out in

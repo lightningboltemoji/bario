@@ -895,7 +895,7 @@ public final class FrameLoop {
         cascade.environment.palette = bar.palette ?? Palette.nothing(accent: resolver.accent)
         cascade.environment.schemes = bar.schemes(for: sheet, in: cascade.environment)
         return Styler(cascade: cascade).style(
-            menu: content, of: menu.item, bar: barConfig, states: host.states,
+            menu: content, of: menu.item, bar: barConfig, states: host.states.on(bar.id),
             interaction: Styler.NodeInteraction(hovered: menu.hovered, active: menu.pressed,
                                                 open: submenu(of: menu)?.row),
             modes: bar.modes(modes), depth: menu.depth)
@@ -1082,7 +1082,7 @@ public final class FrameLoop {
                     activeNode: pressed?.bar == bar.id ? pressed?.node : nil,
                     open: menu?.anchor.bar == bar.id ? menu?.anchor.item : nil)
                 bar.styled = styler.style(bar: config, items: (banner.map { [$0.config] } ?? []) + config.items,
-                                          states: states, interaction: interaction,
+                                          states: states.on(bar.id), interaction: interaction,
                                           modes: bar.modes(modes))
             }
             guard let styled = bar.styled else { continue }

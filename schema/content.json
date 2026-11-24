@@ -201,6 +201,12 @@
       "$ref": "#/$defs/classList"
     },
     "tooltip": { "type": "string" },
-    "visible": { "type": "boolean", "default": true }
+    "visible": { "type": "boolean", "default": true },
+    "displays": {
+      "description": "What the bar on a particular display shows instead, by its display id: the CGDirectDisplayID in decimal, as `bario get wallpaper` lists it. Each is a render result of its own, shown whole in place of this one; a bar whose display is not listed shows this one. One level deep: a display's own result has no displays under it.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[0-9]+$" },
+      "additionalProperties": { "$ref": "#" }
+    }
   }
 }

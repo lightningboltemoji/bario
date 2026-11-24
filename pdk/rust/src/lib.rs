@@ -28,6 +28,7 @@
 
 use serde::Serialize;
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::alloc::{alloc as rust_alloc, dealloc as rust_dealloc, Layout};
 
 // ---------------------------------------------------------------------------
@@ -264,6 +265,9 @@ pub struct Render {
     pub tooltip: Option<String>,
     #[serde(skip_serializing_if = "is_true")]
     pub visible: bool,
+    /// What the bar on a particular display shows instead, by display id: see `on_display`.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub displays: BTreeMap<String, Render>,
 }
 
 fn is_true(value: &bool) -> bool {
@@ -272,11 +276,20 @@ fn is_true(value: &bool) -> bool {
 
 impl Render {
     pub fn new(content: Value) -> Self {
-        Render { content: Some(content), classes: vec![], tooltip: None, visible: true }
+        Render { content: Some(content), classes: vec![], tooltip: None, visible: true, displays: BTreeMap::new() }
     }
 
     pub fn hidden() -> Self {
-        Render { content: None, classes: vec![], tooltip: None, visible: false }
+        Render { content: None, classes: vec![], tooltip: None, visible: false, displays: BTreeMap::new() }
+    }
+
+    /// What the bar on display `id` shows in place of this render, whole. An item renders once,
+    /// but every display has a bar of its own; a bar whose display has nothing here shows the
+    /// rest. `id` is the display's `CGDirectDisplayID` in decimal, as `bario get wallpaper`
+    /// lists it.
+    pub fn on_display(mut self, id: &str, render: Render) -> Self {
+        self.displays.insert(id.to_string(), render);
+        self
     }
 
     pub fn class(mut self, name: &str) -> Self {
