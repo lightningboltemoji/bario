@@ -874,6 +874,11 @@ Input Monitoring permission. Not for v1.
 Item events go to the module as `on-event` (`click`, `right-click`, `scroll`) and to socket
 subscribers. Config shortcuts cover the common cases without a module:
 `on-click="exec 'open -a Activity\ Monitor'"`, `on-scroll="volume adjust"`.
+A command an action runs has `BARIO_ITEM` in its environment, and `BARIO_DISPLAY`, the display
+whose bar the action came from (a menu's, the bar it hangs from), as the decimal
+`CGDirectDisplayID` a render result's `displays` is keyed by:
+`on-right-click="exec dispctl off $BARIO_DISPLAY"`. The ID is current rather than stable, for
+using at once; nothing should be written down by it.
 
 `key` sends a keyboard shortcut as if it were typed, for what macOS only lets a keyboard do:
 `on-click="key fn+n"` opens Notification Center. The modifiers come first (`fn`, `ctrl`, `opt`,

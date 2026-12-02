@@ -61,7 +61,9 @@ the same rule modules follow everywhere else.
   emira spoke again. **Measured:** a quiet watch and one printing a line every 500ms left the second at
   its first line of six; each reading its own pipe, it gets all six.
 - `stop()` terminates the process group, so a watched `sh -c` does not leave its child behind.
-- The environment is inherited plus `BARIO_ITEM`, so one script can serve several items. A bario
+- The environment is inherited plus `BARIO_ITEM`, so one script can serve several items (an
+  action's `exec` also gets `BARIO_DISPLAY`, and a slider's `BARIO_VALUE`; see
+  [15-interaction.md](15-interaction.md)). A bario
   that launchd started (Finder, `open`, a login item) has first taken on the login shell's
   environment (`LoginShell.adopt()`, from `main.swift`), so what it inherits is what a terminal
   would have: launchd's `PATH` is `/usr/bin:/bin:/usr/sbin:/sbin`, and under it `emira watch`

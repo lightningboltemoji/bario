@@ -51,6 +51,16 @@ struct ActionTests {
         #expect(Action.split("   ") == [])
     }
 
+    @Test("an action's command learns the display its bar is on, and a slider's value")
+    func commandEnvironment() {
+        let anchor = ItemRef(bar: 3, item: "displays")
+        #expect(BarController.commandEnvironment(payload: .object([:]), anchor: anchor) == ["BARIO_DISPLAY": "3"])
+        #expect(BarController.commandEnvironment(payload: .object(["value": .number(0.25)]), anchor: anchor)
+                == ["BARIO_DISPLAY": "3", "BARIO_VALUE": "0.250"])
+        // No bar involved: unset, not guessed.
+        #expect(BarController.commandEnvironment(payload: .object([:]), anchor: nil).isEmpty)
+    }
+
     @Test("an event carries enough for a module to act on it")
     func eventPayload() {
         let event = BarEvent(kind: .scroll, item: "volume", point: CGPoint(x: 100, y: 12),

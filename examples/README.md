@@ -294,6 +294,75 @@ Where emira's module renders one row from the whole source, this one renders one
 item keeps only its own app's part of the source under its own key, so a badge on Slack does not
 re-render Messages.
 
+## dispctl
+
+[dispctl](https://github.com/lightningboltemoji/dispctl)'s displays in a menu. Each display in
+the current setup gets a row, with a check while it's on. Clicking a row switches the display,
+and dispctl remembers that for the setup, as `dispctl toggle` always does. bario never switches a
+display itself. A process that completes a display configuration stops seeing later display
+changes, and bario's bars depend on seeing them. dispctl switches displays in its own process,
+and `dispctl watch` streams what it sees. This needs a dispctl with `watch`. Nothing here needs a
+module: the source writes dispctl's JSON into the store, and the menu is a template over it.
+
+```kdl
+// The current setup, a snapshot per change, under `dispctl`. No bubble.
+source "dispctl" module="exec" interval="watch" max-backoff="5s" {
+  command "dispctl" "watch"
+}
+
+// Only while there's more than one display to switch.
+mode "multi-display" { while "dispctl.switchable" }
+
+bar {
+  item "displays" module="text" on-click="menu" when="multi-display" {
+    content { icon "display.2" }
+    menu {
+      each "/dispctl.displays" {
+        // A display dispctl would refuse to switch: no on-click, so it doesn't hover or click.
+        if "locked" {
+          row class="{state} locked" { icon "checkmark" class="check"; text "{name}" }
+        }
+        if "!locked" {
+          row class="{state}" on-click="exec dispctl toggle {id}" keep-open=#true {
+            icon "checkmark" class="check"; text "{name}"
+          }
+        }
+      }
+      if "!/dispctl.watchdog" {
+        separator
+        row on-click="exec dispctl install" { text "Install watchdog" }
+      }
+    }
+  }
+  // …
+}
+```
+
+and in `style.css`:
+
+```css
+/* The built-in look shows .check only on .selected; dispctl's `state` is the row's class. */
+menu .on .check { opacity: 1; }
+menu .locked    { opacity: 0.5; }
+```
+
+`locked` means `dispctl toggle` would refuse the display: switching it off would leave no display
+on, or it's the built-in display and the watchdog isn't running to bring it back. dispctl works
+that out, not the config, so the menu never offers a click that would fail silently. Each row
+gets `{id}` filled in quoted, as every slot in an action is.
+
+A command an action runs gets `BARIO_DISPLAY`: the display its bar is on (for a menu, the bar it
+hangs from), as the decimal display ID dispctl also uses. So a right-click can switch off the
+display it was made on:
+
+```kdl
+  item "displays" module="text" on-click="menu" on-right-click="exec dispctl off $BARIO_DISPLAY" …
+```
+
+The ID belongs to that moment. A display can come back under another ID after a replug or a
+restart, so never write a number into the config. To name a display there, use what dispctl
+accepts: `internal`, `external`, or part of its name.
+
 ## themes
 
 Two stylesheets that colour the bar from each display's wallpaper, measured by bario on every

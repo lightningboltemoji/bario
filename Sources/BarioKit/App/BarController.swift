@@ -52,7 +52,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
     private var modifiers: ModifierKeys?
     /// A slider's newest value not yet sent, and whether one is on its way: one `on-change` in
     /// flight at a time, the newest value next.
-    private var pendingChange: (action: Action, item: String, value: Double, confined: Bool)?
+    private var pendingChange: (action: Action, item: String, value: Double, anchor: ItemRef)?
     private var changing = false
 
     public init(options: RunOptions, theme: Theme, startupError: String? = nil) {
@@ -586,11 +586,11 @@ public final class BarController: NSObject, NSApplicationDelegate {
            let action = Action.parse(change, confined: confined) {
             switch kind {
             case .click:
-                send(action, item: item, value: Double(local.x / max(1, control.frame.width)), confined: confined)
+                send(action, item: item, value: Double(local.x / max(1, control.frame.width)), anchor: anchor)
                 return
             case .scroll where control.actions.scroll == nil:
                 let dy = payload["dy"]?.doubleValue ?? 0, dx = payload["dx"]?.doubleValue ?? 0
-                send(action, item: item, value: meter.value + (dy != 0 ? dy : -dx) * 0.005, confined: confined)
+                send(action, item: item, value: meter.value + (dy != 0 ? dy : -dx) * 0.005, anchor: anchor)
                 return
             default:
                 break
@@ -609,8 +609,8 @@ public final class BarController: NSObject, NSApplicationDelegate {
 
     /// A slider moved: its `on-change`, with the value, once whatever was sent last has been
     /// dealt with. A drag sends far more values than a module needs; the newest one wins.
-    private func send(_ action: Action, item: String, value: Double, confined: Bool) {
-        pendingChange = (action, item, min(1, max(0, value)), confined)
+    private func send(_ action: Action, item: String, value: Double, anchor: ItemRef) {
+        pendingChange = (action, item, min(1, max(0, value)), anchor)
         guard !changing else { return }
         changing = true
         Task { @MainActor in
@@ -618,7 +618,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
                 self.pendingChange = nil
                 await self.perform(change.action, item: change.item,
                                    payload: .object(["item": .string(change.item), "value": .number(change.value)]),
-                                   anchor: nil, waits: true)
+                                   anchor: change.anchor, waits: true)
             }
             self.changing = false
         }
@@ -705,7 +705,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
                 loop.dragMenu(path, to: value, in: menu)
                 loop.releaseMenuDrag(in: menu)
                 if let text = node.actions.change, let action = Action.parse(text, confined: confined) {
-                    send(action, item: menu.item, value: value, confined: confined)
+                    send(action, item: menu.item, value: value, anchor: menu.anchor)
                 }
             } else if let text = node.actions.scroll, let action = Action.parse(text, confined: confined) {
                 Task { @MainActor in
@@ -726,7 +726,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
               let node = menu.presentation?.scene.items.first?.content?.node(at: path),
               let text = node.actions.change, let action = Action.parse(text, confined: confined) else { return }
         loop.dragMenu(path, to: value, in: menu)
-        send(action, item: menu.item, value: value, confined: confined)
+        send(action, item: menu.item, value: value, anchor: menu.anchor)
     }
 
     /// A control in a menu chosen: its action, as its item's own, and the menu closes, with every
@@ -805,8 +805,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
                          waits: Bool = false) async {
         switch action {
         case .exec(let command):
-            var extra: [String: String] = [:]
-            if let value = payload["value"]?.doubleValue { extra["BARIO_VALUE"] = String(format: "%.3f", value) }
+            let extra = BarController.commandEnvironment(payload: payload, anchor: anchor)
             // Detached: a shortcut must never make the bar wait on a process.
             let run = Task.detached {
                 _ = try? ExecModule.run(path: "/bin/sh", arguments: ["-c", command], item: item, extra: extra)
@@ -848,6 +847,18 @@ public final class BarController: NSObject, NSApplicationDelegate {
             // Not a verb bario knows: the module decides what it means.
             await host.deliver(ModuleEvent(name: name, payload: merged(args, with: payload)), to: item)
         }
+    }
+
+    /// What an action's `exec` has in its environment beyond `BARIO_ITEM`: `BARIO_VALUE`, a
+    /// slider's value, and `BARIO_DISPLAY`, the display whose bar the action came from (a menu's,
+    /// the bar it hangs from), as its decimal `CGDirectDisplayID`. That ID is current, not stable:
+    /// a script uses it at once, as `dispctl off $BARIO_DISPLAY` does, and keeps nothing by it.
+    /// Unset when no bar is involved, rather than guessed.
+    nonisolated static func commandEnvironment(payload: JSONValue, anchor: ItemRef?) -> [String: String] {
+        var extra: [String: String] = [:]
+        if let value = payload["value"]?.doubleValue { extra["BARIO_VALUE"] = String(format: "%.3f", value) }
+        if let anchor { extra["BARIO_DISPLAY"] = String(anchor.bar) }
+        return extra
     }
 
     /// An action's own arguments, and beside them whatever the event says that they do not.

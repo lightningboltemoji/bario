@@ -297,6 +297,14 @@ struct ExecTests {
         #expect(took < 1, "picked up \(took)s after the command came back")
     }
 
+    @Test("an action's command runs with BARIO_DISPLAY beside BARIO_ITEM")
+    func actionEnvironment() throws {
+        let extra = BarController.commandEnvironment(payload: .object([:]), anchor: ItemRef(bar: 2, item: "a"))
+        let result = try ExecModule.run(path: "/bin/sh", arguments: ["-c", #"printf '%s %s' "$BARIO_ITEM" "$BARIO_DISPLAY""#],
+                                        item: "a", extra: extra)
+        #expect(result.stdout == "a 2")
+    }
+
     @Test("output parsing, without running anything")
     func parsing() {
         #expect(ExecModule.patch(stdout: " hi \n", stderr: "", status: 0)["text"]?.stringValue == "hi")

@@ -67,6 +67,14 @@ no special case in the config layer — they are `volume`'s business, and `volum
 them by actually moving the system volume through CoreAudio. `toggle`, `start` and `stop` are
 `exec`'s, for a watch that is a switch ([08-exec-module.md](08-exec-module.md)).
 
+An action's `exec` runs with `BARIO_DISPLAY`, the decimal `CGDirectDisplayID` of the bar it came
+from (a menu's anchor bar), and a slider's with `BARIO_VALUE`
+(`BarController.commandEnvironment`). The ID is the one `Bar.id` and a render result's `displays`
+use, and it is only current: a display replugged or a Mac restarted can give it another, so it is
+for a command to use at once (`dispctl off $BARIO_DISPLAY`), not to keep. With no bar behind the
+action it is unset rather than guessed. A slider's `on-change` carries its anchor through the
+one-in-flight queue for this.
+
 ## Transitions
 
 The cascade already produces target styles and the interpolator already exists (increment 03).
