@@ -10,11 +10,12 @@ Each bar is a tree of Core Animation layers mirroring its scene, one per item an
   | frame, `opacity`, `margin`, a colour `background`, `border`, `border-radius`, `shadow`, `transform` | layer properties, no pixels |
   | a gradient `background` | a gradient layer |
   | `background: backdrop` | the capture through `contentsRect`; its `blur()` and `saturate()` made once per capture |
-  | `color` and `icon-color` on text and monochrome symbols | the tint over a coverage mask, so a colour transition draws nothing |
+  | `color` and `icon-color` on text, monochrome symbols and app glyphs | the tint over a coverage mask, so a colour transition draws nothing |
   | a meter's value, `fill` and `track` | two layers; the value is a width |
   | text and its font, an icon's name, size, weight and other renderings, a graph's values, canvas ops, a renderer's drawing, a raster's pixels | the node's raster key |
 
 - **The raster key is the only thing that decides a redraw.** A stale pixel means an input missing from the key: add it there, never a flag set by whoever changed something. Colour must not reach a coverage key, directly or through a field that happens to carry it, or hovering would draw every word on the bar.
+- **An app under `monochrome` is its glyph,** not its alpha, which would fill as a rounded square. The glyph is the foreground of the system's tinted icon style, from IconServices' private API looked up at runtime. Its plate is taken off where it came out lit, and it's trimmed to its ink so it fills its box as a symbol does. It's cached per bundle until the bundle changes. Without the API it falls back to the whole icon.
 - **Nothing animates implicitly.** Every layer's delegate returns no action and every commit runs with actions disabled; a layer that slides where it should snap goes unnoticed otherwise. A property is set only when it differs from the layer's model value.
 - **Content moving is not content changing.** A layout transition moves layers every frame and draws nothing until it stops.
 - **The hole is the bar's mask:** a lens image centred on the pointer, rendered once per radius, feather and scale, four opaque bands around it, and a strength layer. Moving it sets a handful of properties and draws nothing, and everything bario shows, every plugin's layer included, is under it.

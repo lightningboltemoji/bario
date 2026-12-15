@@ -24,8 +24,7 @@ public final class CoreTextMetrics: Metrics, @unchecked Sendable {
     }
 
     private struct IconKey: Hashable {
-        var name: String
-        var isFile: Bool
+        var icon: IconSpec
         var size: Double
         var weight: Double
     }
@@ -54,8 +53,7 @@ public final class CoreTextMetrics: Metrics, @unchecked Sendable {
     }
 
     public func iconSize(_ icon: IconSpec, style: Style) -> CGSize {
-        let key = IconKey(name: icon.name, isFile: icon.isFile,
-                          size: style.effectiveIconSize, weight: style.effectiveIconWeight)
+        let key = IconKey(icon: icon, size: style.effectiveIconSize, weight: style.effectiveIconWeight)
         lock.lock()
         if let cached = iconCache[key] { lock.unlock(); return cached }
         lock.unlock()
@@ -99,10 +97,24 @@ public final class CoreTextMetrics: Metrics, @unchecked Sendable {
             // An app is a folder, with no image of its own to read: it draws as Finder shows it.
             var isDirectory: ObjCBool = false
             if FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue {
-                return NSWorkspace.shared.icon(forFile: path)
+                return bundleIcon(path, style: style)
             }
             return NSImage(contentsOfFile: path)
+        case .app(let id):
+            // Resolved, not `/Applications/<name>.app`: Safari's there is a link, which Finder
+            // badges as an alias.
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return nil }
+            return bundleIcon(url.path, style: style)
         }
+    }
+
+    /// A bundle as Finder shows it, or under `monochrome` its glyph for the tint to fill, since
+    /// the whole icon's alpha would fill as a rounded square.
+    private static func bundleIcon(_ path: String, style: Style) -> NSImage {
+        if style.iconRendering == .monochrome, let glyph = AppGlyphs.glyph(forBundleAt: path) {
+            return NSImage(cgImage: glyph, size: NSSize(width: glyph.width, height: glyph.height))
+        }
+        return NSWorkspace.shared.icon(forFile: path)
     }
 
     /// Where a symbol draws in a frame laid out for it: at its own size, on the baseline text
@@ -190,7 +202,12 @@ extension NSFont.Weight {
 }
 
 extension IconSpec {
-    var isFile: Bool { if case .file = self { return true } else { return false } }
+    /// A picture with no point size of its own, scaled to fit: anything but a symbol.
+    var isFile: Bool { if case .symbol = self { return false } else { return true } }
+
+    /// Whether `monochrome` draws it as coverage, which a canvas fills with its tint: a symbol,
+    /// and an app's glyph. A file is drawn as it is.
+    var isMask: Bool { if case .file = self { return false } else { return true } }
 }
 
 extension TextTransform {

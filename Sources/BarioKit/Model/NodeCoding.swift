@@ -96,8 +96,9 @@ extension Node: Codable {
             let v = try payload()
             if let s = v.stringValue { return .symbolOrFile(s) }
             if let f = v["file"]?.stringValue { return .icon(.file(f)) }
+            if let a = v["app"]?.stringValue { return .icon(.app(a)) }
             if let s = (v["symbol"] ?? v["name"])?.stringValue { return .icon(.symbol(s)) }
-            throw bad("icon takes an SF Symbol name, or an object with \"file\" or \"symbol\"")
+            throw bad("icon takes an SF Symbol name, or an object with \"file\", \"app\" or \"symbol\"")
 
         case "meter", "slider":
             let v = try payload()
@@ -199,6 +200,8 @@ extension Node: Codable {
             try c.encode(s, forKey: key)
         case .icon(.file(let f)):
             try c.encode(JSONValue.object(["file": .string(f)]), forKey: key)
+        case .icon(.app(let a)):
+            try c.encode(JSONValue.object(["app": .string(a)]), forKey: key)
         case .meter(let m), .slider(let m):
             var o: [String: JSONValue] = ["value": .number(m.value)]
             if let w = m.width { o["width"] = .number(w) }

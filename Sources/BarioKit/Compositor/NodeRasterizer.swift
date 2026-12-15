@@ -134,8 +134,8 @@ struct NodeRasterizer {
         guard let cgImage = image.cgImage(forProposedRect: &box, context: NSGraphicsContext.current,
                                           hints: nil) else { return }
         if style.iconRendering == .monochrome {
-            // Tint by clipping to the symbol's own alpha: exact, and it works for file icons
-            // that happen to be masks too.
+            // Tint by clipping to the symbol's own alpha: exact, and it works for an app's glyph
+            // and for file icons that happen to be masks too.
             ctx.saveGState()
             ctx.clip(to: rect, mask: cgImage)
             ctx.setFillColor(tint.cgColor)

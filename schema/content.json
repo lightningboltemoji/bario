@@ -80,10 +80,11 @@
           ]
         },
         "icon": {
-          "description": "An SF Symbol name, or a file. A string containing a slash or leading ~ is a file. A file that is an app, or any folder, draws its Finder icon.",
+          "description": "An SF Symbol name, a file, or an app by bundle identifier. A string containing a slash or leading ~ is a file. A file that is an app, or any folder, draws its Finder icon, as an app does.",
           "oneOf": [
             { "type": "string" },
             { "type": "object", "properties": { "file": { "type": "string" } }, "required": ["file"] },
+            { "type": "object", "properties": { "app": { "type": "string" } }, "required": ["app"] },
             { "type": "object", "properties": { "symbol": { "type": "string" } }, "required": ["symbol"] },
             { "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"] }
           ]

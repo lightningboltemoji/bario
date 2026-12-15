@@ -137,10 +137,12 @@ public enum IconSpec: Sendable, Hashable {
     /// An SF Symbol name.
     case symbol(String)
     case file(String)
+    /// An app by bundle identifier, wherever it is installed.
+    case app(String)
 
     public var name: String {
         switch self {
-        case .symbol(let s), .file(let s): return s
+        case .symbol(let s), .file(let s), .app(let s): return s
         }
     }
 }

@@ -90,6 +90,7 @@ struct DisplayListTests {
           { "text": ["80", { "icon": "bolt.fill" }, "%"], "at": [0, 0] },
           { "text": [{ "icon": { "file": "~/x.png" } }], "at": [0, 0] },
           { "text": ["80", { "bolt": 1 }], "at": [0, 0] },
+          { "text": [{ "icon": { "app": "com.apple.finder" } }], "at": [0, 0] },
           { "text": { "icon": "bolt.fill" }, "at": [0, 0] }
         ]
         """)
@@ -97,6 +98,9 @@ struct DisplayListTests {
         #expect(text.runs == [.text("80"), .icon(.symbol("bolt.fill")), .text("%")])
         guard case .text(let file) = list.ops[1] else { Issue.record("not text"); return }
         #expect(file.runs == [.icon(.file("~/x.png"))])
+        // The op with a problem is dropped, so this one is third.
+        guard case .text(let app) = list.ops[2] else { Issue.record("not text"); return }
+        #expect(app.runs == [.icon(.app("com.apple.finder"))])
         #expect(list.problems.count == 2)
         #expect(list.problems[0].contains("a string or {\"icon\": …}"))
         #expect(list.problems[1].contains("a string or a list of runs"))

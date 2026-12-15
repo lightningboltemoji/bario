@@ -301,13 +301,14 @@ public struct CanvasImage: Sendable {
 
 extension IconSpec {
     /// An image op's `image` and a text run's `icon`: an SF Symbol name, a path (anything with a
-    /// `/` or starting `~`), or `{"symbol": …}` / `{"file": …}`.
+    /// `/` or starting `~`), or `{"symbol": …}` / `{"file": …}` / `{"app": <bundle id>}`.
     static func parse(canvas value: JSONValue) throws -> IconSpec {
         if let name = value.stringValue {
             return name.contains("/") || name.hasPrefix("~") ? .file(name) : .symbol(name)
         }
         if let file = value["file"]?.stringValue { return .file(file) }
+        if let app = value["app"]?.stringValue { return .app(app) }
         if let symbol = value["symbol"]?.stringValue { return .symbol(symbol) }
-        throw CanvasError("an icon is an SF Symbol name or {\"file\": …}")
+        throw CanvasError("an icon is an SF Symbol name, {\"file\": …} or {\"app\": …}")
     }
 }

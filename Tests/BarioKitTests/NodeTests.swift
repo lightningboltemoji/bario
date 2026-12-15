@@ -43,6 +43,7 @@ struct NodeTests {
             .text("hi", id: "t", classes: ["a", "b"]),
             .icon("wifi"),
             Node(.icon(.file("/tmp/x.png"))),
+            Node(.icon(.app("com.apple.finder"))),
             Node(.meter(Meter(value: 0.5, width: 24))),
             Node(.graph(Graph(values: [1, 2, 3], width: 40, max: 10))),
             .row(gap: 4, align: .center, [.text("a"), .spacer(grow: 1)]),
@@ -64,6 +65,7 @@ struct NodeTests {
         #expect(try decode(#"{"text": {"value": "hi"}}"#) == .text("hi"))
         #expect(try decode(#"{"icon": {"symbol": "wifi"}}"#) == .icon("wifi"))
         #expect(try decode(#"{"icon": "~/x.png"}"#) == Node(.icon(.file("~/x.png"))))
+        #expect(try decode(#"{"icon": {"app": "com.apple.finder"}}"#) == Node(.icon(.app("com.apple.finder"))))
         #expect(try decode(#"{"meter": 0.5}"#) == Node(.meter(Meter(value: 0.5))))
         #expect(try decode(#"{"graph": [1, 2]}"#) == Node(.graph(Graph(values: [1, 2]))))
         #expect(try decode(#"{"row": [{"text": "a"}]}"#) == .row([.text("a")]))

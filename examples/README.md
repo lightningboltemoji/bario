@@ -277,7 +277,7 @@ first, and `.warn`, `.critical`, `.acknowledged`, `.snoozed`, `.absent` (not in 
 `.silent` (Ping stopped answering, so this is the last thing it said). In `style.css`:
 
 ```css
-/* The app's own icon in colour while it has something to say, its shape alone while it has not,
+/* The app's own icon in colour while it has something to say, its glyph alone while it has not,
    and the count in red once it is worth dropping things for. */
 #badges .app { icon-rendering: multicolor; icon-size: 15pt; }
 #badges .clear .app { icon-rendering: monochrome; }
@@ -288,7 +288,8 @@ first, and `.warn`, `.critical`, `.acknowledged`, `.snoozed`, `.absent` (not in 
 ```
 
 The icon is `{"icon": {"file": "/Applications/Slack.app"}}`, from the path Ping publishes: a file
-icon naming an app draws the app's icon, as Finder does, so it follows the system's icon style.
+icon naming an app draws the app's icon, as Finder does, so it follows the system's icon style, and
+under `monochrome` draws its glyph, as the system's tinted style does.
 
 Where emira's module renders one row from the whole source, this one renders one app, and each
 item keeps only its own app's part of the source under its own key, so a badge on Slack does not

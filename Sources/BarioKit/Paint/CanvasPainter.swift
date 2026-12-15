@@ -143,7 +143,7 @@ public struct CanvasPainter {
                 ctx.restoreGState()
             case .image(let image, let icon):
                 // A symbol's alignment rectangle starts at its baseline, which goes on the
-                // text's (y runs down here). A file has none, so it is centred on the line.
+                // text's (y runs down here). A file or an app has none, so it is centred on the line.
                 let size = CanvasPainter.inlineSize(image, icon, point: iconPoint)
                 let top: CGFloat
                 if case .symbol = icon {
@@ -161,7 +161,7 @@ public struct CanvasPainter {
     /// A symbol at its own size, as an icon node draws it; a file scaled to the point size, as
     /// an icon node's is.
     private static func inlineSize(_ image: NSImage, _ icon: IconSpec, point: Double) -> CGSize {
-        guard case .file = icon, image.size.height > 0 else { return image.size }
+        guard icon.isFile, image.size.height > 0 else { return image.size }
         return CGSize(width: image.size.width * point / image.size.height, height: point)
     }
 
@@ -171,7 +171,8 @@ public struct CanvasPainter {
              tint: resolver.resolve(style.effectiveIconColor).cgColor, ctx: ctx)
     }
 
-    /// A monochrome symbol is a mask filled with `tint`; anything else draws as it is.
+    /// A monochrome symbol, or app's glyph, is a mask filled with `tint`; anything else draws as
+    /// it is.
     private func draw(_ image: NSImage, icon: IconSpec, in rect: CGRect, tint: CGColor, ctx: CGContext) {
         var box = rect
         // The current context, as an icon node's does, so the symbol is chosen at the raster's
@@ -183,7 +184,7 @@ public struct CanvasPainter {
         ctx.translateBy(x: 0, y: rect.midY)
         ctx.scaleBy(x: 1, y: -1)
         ctx.translateBy(x: 0, y: -rect.midY)
-        if style.iconRendering == .monochrome, case .symbol = icon {
+        if style.iconRendering == .monochrome, icon.isMask {
             ctx.clip(to: rect, mask: cgImage)
             ctx.setFillColor(tint)
             ctx.fill(rect)

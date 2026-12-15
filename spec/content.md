@@ -25,7 +25,7 @@ What a module hands back, whatever it is written in: a render result, holding a 
 | fill | `{"fill": paint, "path": […]}` |
 | stroke | `{"stroke": paint, "path": […]}` |
 | text | `{"text": "70", "at": [x, y], "align": "start" \| "center" \| "end", "valign": "top" \| "middle" \| "bottom" \| "baseline", "font": "9pt monospace", "color": …}`; `text` may be a list of runs, strings and `{"icon": …}` |
-| image | `{"image": "<symbol>" \| {"file": path}, "rect": [x, y, w, h]}`, or `at` and `size` |
+| image | `{"image": "<symbol>" \| {"file": path} \| {"app": bundle id}, "rect": [x, y, w, h]}`, or `at` and `size` |
 | clip | `{"clip": […]}`, a path, for the rest of the group |
 | transform | `{"transform": [a, b, c, d, tx, ty]}`, or `{"translate": [x, y], "rotate": degrees, "scale": s \| [sx, sy]}` |
 | opacity | `{"opacity": a}`, for the rest of the group |
