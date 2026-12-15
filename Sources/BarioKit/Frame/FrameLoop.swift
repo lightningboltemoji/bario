@@ -475,10 +475,9 @@ public final class FrameLoop {
 
     // MARK: - Menus
 
-    /// Open `item`'s menu under `anchor`, or close it if it is the one open there.
+    /// Open `item`'s menu under `anchor`, or close it if it is the one open from that item.
     public func toggleMenu(_ item: String, from anchor: ItemRef) {
-        let anchor = anchor.bubble
-        if let menu, menu.item == item, menu.anchor == anchor {
+        if let menu, menu.item == item, menu.anchor.bubble == anchor.bubble {
             closeMenu()
         } else {
             openMenu(item, from: anchor)
@@ -488,7 +487,6 @@ public final class FrameLoop {
     /// Ask for `item`'s menu under `anchor`. It opens once it has rendered, in place of any menu
     /// that is open, if it has anything in it.
     public func openMenu(_ item: String, from anchor: ItemRef, hovering: Bool = false) {
-        let anchor = anchor.bubble
         if let menu, menu.item == item, menu.anchor == anchor {
             cancelPendingMenu()
             return
@@ -609,7 +607,7 @@ public final class FrameLoop {
             cancelPendingMenu()
             return
         }
-        openMenu(item, from: ref, hovering: true)
+        openMenu(item, from: ref.bubble, hovering: true)
     }
 
     /// Whose menu a click on an item opens: the one its `on-click="menu"` names, its own when it
@@ -841,7 +839,9 @@ public final class FrameLoop {
               let state = host.menuState(for: menu.item) else { return (false, false) }
         guard let content = state.content else { return (!state.rendered && menu.layout != nil, false) }
         let frame = bar.surface.frame
-        let anchor = anchorItem.frame.offsetBy(dx: frame.minX, dy: frame.minY)
+        // A menu a control opened hangs from the control, while it is still there.
+        let hangsFrom = menu.anchor.node.flatMap { anchorItem.content?.node(at: $0)?.frame } ?? anchorItem.frame
+        let anchor = hangsFrom.offsetBy(dx: frame.minX, dy: frame.minY)
         guard force || menu.dirty || menu.layout == nil || menu.anchorFrame != anchor else { return (true, false) }
 
         let styled = styleMenu(menu, content: menu.content(content), bar: bar, config: barConfig)
@@ -1062,7 +1062,8 @@ public final class FrameLoop {
                     active: pressed?.bar == bar.id ? pressed?.item : nil,
                     hoveredNode: hovered?.bar == bar.id ? hovered?.node : nil,
                     activeNode: pressed?.bar == bar.id ? pressed?.node : nil,
-                    open: menu?.anchor.bar == bar.id ? menu?.anchor.item : nil)
+                    open: menu?.anchor.bar == bar.id ? menu?.anchor.item : nil,
+                    openNode: menu?.anchor.bar == bar.id ? menu?.anchor.node : nil)
                 bar.styled = styler.style(bar: config, items: (banner.map { [$0.config] } ?? []) + config.items,
                                           states: states.on(bar.id), interaction: interaction,
                                           modes: bar.modes(modes))

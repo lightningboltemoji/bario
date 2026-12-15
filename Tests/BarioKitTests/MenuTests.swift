@@ -512,6 +512,42 @@ struct MenuFrameTests {
         #expect(h.loop.menu == nil)
     }
 
+    @Test("a menu a control opens hangs from the control, which is :open rather than its item")
+    func hangsFromControl() async throws {
+        let (h, _) = try await started(
+            #"item "a" module="data" { content { row { text "a wide start"; text "x" on-click="menu" } }; menu { text "m" } }"#,
+            css: "item:open { opacity: 0.5 } text:open { opacity: 0.25 }")
+        let control = try #require(h.loop.bars[0].presentation?.scene.items.first?.content?.children.last)
+        h.loop.toggleMenu("a", from: ItemRef(bar: 1, item: "a", node: [1]))
+        await h.settle()
+        #expect(h.loop.menu?.panelFrame?.minX == h.surface.frame.minX + control.frame.minX)
+        let item = h.loop.bars[0].presentation?.scene.items.first
+        #expect(item?.style.opacity == 1)
+        #expect(item?.content?.children.last?.style.opacity == 0.25)
+    }
+
+    @Test("an item can open a source's menu, which has no bubble of its own to hang from")
+    func sourceMenu() async throws {
+        ModuleRegistry.register("menu-test") { _ in MenuTestModule() }
+        let h = try Harness(#"item "a" module="menu-test" on-click="menu s""#, top: #"source "s" module="menu-test""#)
+        let made = Made()
+        h.loop.makeMenuSurface = { _ in
+            let surface = RecordingMenuSurface()
+            made.surfaces.append(surface)
+            return surface
+        }
+        await h.host.load(h.loop.config.bars.flatMap(\.items), sources: h.loop.config.sources)
+        await h.host.firstPolls(within: 1)
+        h.loop.setBackdrop(MenuFrameTests.checker, for: 1)
+        await h.settle()
+        #expect(h.loop.menuItem(forClickOn: "a") == "s")
+
+        h.loop.toggleMenu("s", from: ItemRef(bar: 1, item: "a"))
+        await h.settle()
+        #expect(h.loop.menu?.item == "s")
+        #expect(made.surfaces.first?.label == "menu")
+    }
+
     @Test("toggling the open menu's own item closes it")
     func toggles() async throws {
         let (h, _) = try await started(#"item "a" module="menu-test""#)

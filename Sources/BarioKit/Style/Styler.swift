@@ -17,26 +17,31 @@ public struct Styler: Sendable {
         public var active: String?
         public var hoveredNode: [Int]?
         public var activeNode: [Int]?
+        /// The item whose menu is open, and the control in it that opened it: that control is
+        /// `:open` rather than the item, when there is one.
         public var open: String?
+        public var openNode: [Int]?
 
         public init(hovered: String? = nil, active: String? = nil, hoveredNode: [Int]? = nil,
-                    activeNode: [Int]? = nil, open: String? = nil) {
+                    activeNode: [Int]? = nil, open: String? = nil, openNode: [Int]? = nil) {
             self.hovered = hovered
             self.active = active
             self.hoveredNode = hoveredNode
             self.activeNode = activeNode
             self.open = open
+            self.openNode = openNode
         }
 
         /// The controls under the pointer and the press, in one item's content.
         func nodes(in item: String) -> NodeInteraction {
             NodeInteraction(hovered: hovered == item ? hoveredNode : nil,
-                            active: active == item ? activeNode : nil)
+                            active: active == item ? activeNode : nil,
+                            open: open == item ? openNode : nil)
         }
     }
 
     /// The control the pointer is over and the one being pressed, by index path in a tree; and
-    /// the one whose submenu is open.
+    /// the one whose menu or submenu is open.
     public struct NodeInteraction: Sendable, Hashable {
         public var hovered: [Int]?
         public var active: [Int]?
@@ -140,7 +145,7 @@ public struct Styler: Sendable {
         var itemStates = structural
         if interaction.hovered == config.name { itemStates.insert(.hover) }
         if interaction.active == config.name { itemStates.insert(.active) }
-        if interaction.open == config.name { itemStates.insert(.open) }
+        if interaction.open == config.name, interaction.openNode == nil { itemStates.insert(.open) }
         if state?.stale == true { itemStates.insert(.stale) }
         if state?.error != nil { itemStates.insert(.error) }
         if case .module = config.kind, state?.result.content == nil { itemStates.insert(.empty) }
@@ -203,7 +208,7 @@ public struct Styler: Sendable {
         if node.actions.isControl {
             if interaction.hovered == index { states.insert(.hover) }
             if interaction.active == index { states.insert(.active) }
-            if interaction.open == index, node.actions.submenu != nil { states.insert(.open) }
+            if interaction.open == index { states.insert(.open) }
         }
         let path = parentPath + [StyleNode(type: node.typeName, id: node.id,
                                            classes: Set(node.classes), states: states)]

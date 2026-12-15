@@ -531,7 +531,9 @@ public final class BarController: NSObject, NSApplicationDelegate {
         let anchor = ItemRef(bar: display, item: name)
         if let path = event.node, let control = control(at: path, in: name, on: display) {
             if event.kind == .click, !isMenuToggle(control.actions.click) { loop.closeMenu() }
-            use(control, path: path, kind: event.kind, item: name, anchor: anchor, payload: event.payload,
+            // A menu the control opens hangs from it.
+            use(control, path: path, kind: event.kind, item: name,
+                anchor: ItemRef(bar: display, item: name, node: path), payload: event.payload,
                 confined: host.isConfined(name), at: event.local)
             return
         }
