@@ -108,14 +108,13 @@ public struct Animator {
         }
 
         bar.retarget(from: barStyle(of: old), to: barStyle(of: scene), at: now)
-        let layout = scene.style.transitions.last { $0.property == "layout" }
         let before = Dictionary(old.allItems.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
         let after = Set(scene.allItems.map(\.name))
         ghosts = ghosts.filter { $0.value.style.isMoving(at: now) }
         leave(old, keeping: after, at: now)
 
         var next: [String: Motion] = [:]
-        for item in scene.allItems {
+        for (item, layout) in Animator.layoutTransitions(of: scene) {
             // An item that was not there before is placed where it belongs rather than grown
             // out of nothing; its neighbours still slide to make room. It transitions from its
             // `@starting-style`, or from where it was on its way out.
@@ -142,6 +141,19 @@ public struct Animator {
             if motion.isMoving(at: now) { next[item.name] = motion }
         }
         motions = next
+    }
+
+    /// Every item, depth-first as `allItems`, with the transition that moves and resizes it: its
+    /// own `transition: layout …`, or else its group's, or else the bar's. A group's items take
+    /// the group's unless they name their own, so they keep to its box while it moves.
+    static func layoutTransitions(of scene: Scene) -> [(item: SceneItem, layout: Transition?)] {
+        func visit(_ items: [SceneItem], _ inherited: Transition?) -> [(item: SceneItem, layout: Transition?)] {
+            items.flatMap { item -> [(item: SceneItem, layout: Transition?)] in
+                let layout = item.style.layoutTransition ?? inherited
+                return [(item, layout)] + visit(item.children, layout)
+            }
+        }
+        return visit(scene.items, scene.style.layoutTransition)
     }
 
     /// Ghosts for the items of `old` that are not in the next scene and have somewhere to go:
@@ -286,13 +298,15 @@ public struct Animator {
         return item
     }
 
+    /// Where a moving frame is at `now`. Over when its time is, not when its eased progress
+    /// first reaches 1: an easing that overshoots carries the frame past its place and back.
     static func sample(_ tween: Tween<CGRect>, to target: CGRect, at now: CFTimeInterval) -> CGRect {
+        guard tween.isActive(at: now) else { return target }
         let t = tween.progress(at: now)
-        guard t < 1 else { return target }
         return CGRect(x: lerp(tween.from.minX, target.minX, t),
                       y: lerp(tween.from.minY, target.minY, t),
-                      width: lerp(tween.from.width, target.width, t),
-                      height: lerp(tween.from.height, target.height, t))
+                      width: max(0, lerp(tween.from.width, target.width, t)),
+                      height: max(0, lerp(tween.from.height, target.height, t)))
     }
 
     /// Content inherits from its item, so an item's colour easing has to reach the text that

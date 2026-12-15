@@ -82,6 +82,12 @@ public struct Style: Sendable, Hashable {
         transitions.last { $0.applies(to: property) }
     }
 
+    /// The transition this box names for moving and resizing. Only by name: `all` covers
+    /// properties, and a rule that eases every colour should not change how the bar shuffles.
+    public var layoutTransition: Transition? {
+        transitions.last { $0.property == "layout" }
+    }
+
     // MARK: - Applying a declaration
 
     public mutating func apply(_ property: StyleProperty, _ value: [CSSComponent],
@@ -151,36 +157,44 @@ extension StyleProperty {
 extension Style {
     /// Blend one property from `a` toward the value this style already holds. The animator
     /// works one property at a time, because each has its own transition and start time.
+    ///
+    /// `t` is eased progress, and an easing may run past either end: `cubic-bezier(0.3, 1.4, …)`
+    /// overshoots and comes back, and one that winds up first dips below 0. Lengths, offsets and
+    /// scales follow it there. What means nothing past its ends holds at them, as CSS clamps a
+    /// value to its range: colours, opacity, a corner's shape, a weight, and any width or size
+    /// that cannot be negative. So a transition is over when its time is, not when its eased
+    /// value first reaches 1.
     public mutating func blend(_ property: StyleProperty, from a: Style, t: Double) {
-        guard t < 1 else { return }
-        guard t > 0 else { take(property, from: a); return }
+        guard t != 1 else { return }
+        guard t != 0 else { take(property, from: a); return }
+        let inRange = min(1, max(0, t))
         switch property {
-        case .padding: padding = lerp(a.padding, padding, t)
+        case .padding: padding = nonNegative(lerp(a.padding, padding, t))
         case .margin: margin = lerp(a.margin, margin, t)
-        case .borderWidth: borderWidth = lerp(a.borderWidth, borderWidth, t)
-        case .borderColor: borderColor = Color.blend(a.borderColor, borderColor, t)
-        case .borderRadius: borderRadius = lerp(a.borderRadius, borderRadius, t)
-        case .cornerShape: cornerShape = lerp(a.cornerShape, cornerShape, t)
-        case .opacity: opacity = lerp(a.opacity, opacity, t)
+        case .borderWidth: borderWidth = nonNegative(lerp(a.borderWidth, borderWidth, t))
+        case .borderColor: borderColor = Color.blend(a.borderColor, borderColor, inRange)
+        case .borderRadius: borderRadius = nonNegative(lerp(a.borderRadius, borderRadius, t))
+        case .cornerShape: cornerShape = lerp(a.cornerShape, cornerShape, inRange)
+        case .opacity: opacity = min(1, max(0, lerp(a.opacity, opacity, t)))
         case .gap: gap = lerp(a.gap, gap, t)
-        case .background: background = Background.blend(a.background, background, t)
-        case .color: color = Color.blend(a.color, color, t)
+        case .background: background = Background.blend(a.background, background, inRange)
+        case .color: color = Color.blend(a.color, color, inRange)
         case .letterSpacing: letterSpacing = lerp(a.letterSpacing, letterSpacing, t)
-        case .fill: fill = Color.blend(a.fill, fill, t)
-        case .track: track = Color.blend(a.track, track, t)
-        case .strokeWidth: strokeWidth = lerp(a.strokeWidth, strokeWidth, t)
-        case .fontSize: font.size = lerp(a.font.size, font.size, t)
-        case .fontWeight: font.weight = lerp(a.font.weight, font.weight, t)
+        case .fill: fill = Color.blend(a.fill, fill, inRange)
+        case .track: track = Color.blend(a.track, track, inRange)
+        case .strokeWidth: strokeWidth = max(0, lerp(a.strokeWidth, strokeWidth, t))
+        case .fontSize: font.size = max(0, lerp(a.font.size, font.size, t))
+        case .fontWeight: font.weight = lerp(a.font.weight, font.weight, inRange)
         case .iconSize:
             // An unset icon size is the font size, so easing to or from one has a start.
-            if let to = iconSize { iconSize = lerp(a.effectiveIconSize, to, t) }
+            if let to = iconSize { iconSize = max(0, lerp(a.effectiveIconSize, to, t)) }
         case .iconColor:
-            if let from = a.iconColor, let to = iconColor { iconColor = Color.blend(from, to, t) }
+            if let from = a.iconColor, let to = iconColor { iconColor = Color.blend(from, to, inRange) }
         case .shadow:
             if let from = a.shadow, let to = shadow {
                 shadow = Shadow(dx: lerp(from.dx, to.dx, t), dy: lerp(from.dy, to.dy, t),
-                                blur: lerp(from.blur, to.blur, t),
-                                color: Color.blend(from.color, to.color, t))
+                                blur: max(0, lerp(from.blur, to.blur, t)),
+                                color: Color.blend(from.color, to.color, inRange))
             }
         case .transform:
             // `none` is no distance to ease from, so a perspective on one side holds for the
@@ -191,9 +205,10 @@ extension Style {
                                   rotate: lerp(a.transform.rotate, transform.rotate, t),
                                   rotateX: lerp(a.transform.rotateX, transform.rotateX, t),
                                   rotateY: lerp(a.transform.rotateY, transform.rotateY, t),
-                                  scaleX: lerp(a.transform.scaleX, transform.scaleX, t),
-                                  scaleY: lerp(a.transform.scaleY, transform.scaleY, t),
-                                  perspective: from > 0 && to > 0 ? lerp(from, to, t) : max(from, to))
+                                  // Past nothing, a scale would turn the box inside out.
+                                  scaleX: max(0, lerp(a.transform.scaleX, transform.scaleX, t)),
+                                  scaleY: max(0, lerp(a.transform.scaleY, transform.scaleY, t)),
+                                  perspective: from > 0 && to > 0 ? lerp(from, to, inRange) : max(from, to))
         default:
             break
         }
@@ -276,6 +291,16 @@ extension Style {
 }
 
 func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
+
+func nonNegative(_ insets: Insets) -> Insets {
+    Insets(top: max(0, insets.top), right: max(0, insets.right),
+           bottom: max(0, insets.bottom), left: max(0, insets.left))
+}
+
+func nonNegative(_ corners: Corners) -> Corners {
+    Corners(topLeft: max(0, corners.topLeft), topRight: max(0, corners.topRight),
+            bottomRight: max(0, corners.bottomRight), bottomLeft: max(0, corners.bottomLeft))
+}
 
 func lerp(_ a: Insets, _ b: Insets, _ t: Double) -> Insets {
     Insets(top: lerp(a.top, b.top, t), right: lerp(a.right, b.right, t),

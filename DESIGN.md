@@ -616,7 +616,9 @@ short of the ratio, 4.5 unless it says. 4.5:1 is always within reach.
 `transition` is the point of the whole exercise. The probe feels good because everything
 eases; bubbles should get the same for free. Colours, opacity, padding, radius, shadow,
 `transform` and `icon-size` are animatable. Layout changes (an item's width changing when its
-text does) animate too, with a bar-level `bar { transition: layout 160ms ease-out }`.
+text does) animate too, with `bar { transition: layout 160ms ease-out }`, and an item or group
+can name its own: `#badge { transition: layout 380ms cubic-bezier(0.3, 1.3, 0.5, 1) }` springs
+that one while the rest of the bar eases.
 
 `animation` is for motion that loops, like a spinner. It is limited to `transform` and
 `opacity` so that the compositor can run it without bario (section 9):
@@ -639,12 +641,16 @@ is drawn in front of its neighbours rather than cut by them. A keyframe that lea
 property out takes the element's own value there. `backdrop blur()` and `saturate()` snap
 rather than ease: every distinct value is a filter pass and a cached image.
 
-Layout transitions follow three rules. An item that appears, including one receiving its
+Layout transitions follow four rules. An item that appears, including one receiving its
 first content, is placed where it belongs rather than grown out of nothing; its neighbours
 still slide to make room, and it can transition in (below). The items in a group follow their own rectangles, which already
-include the group's movement. And while a bubble resizes, its content keeps the size it was
+include the group's movement. While a bubble resizes, its content keeps the size it was
 measured at, stays centred in the bubble, and is clipped to it, so a bubble that is growing
-never paints its new content across the neighbours it has not reached yet.
+never paints its new content across the neighbours it has not reached yet. And each item moves
+by its own `transition: layout`, or else its group's, or else the bar's, so a group's items keep
+to its box unless they say otherwise. Layout is only ever named: `all` means every property, and
+a rule easing every colour should not change how the bar shuffles. `layout 0s` snaps one item
+into place while the rest move.
 
 A group's items are not clipped to it unless it says `overflow: clip` (or `hidden`; nothing
 scrolls). Then they are held in its box and its rounded corners as an item's content is. That is

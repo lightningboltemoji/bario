@@ -332,6 +332,94 @@ struct AnimatorTests {
         #expect(near(item("b", in: half)?.frame.minX, 120))
     }
 
+    @Test("an item that names a layout transition moves by its own, and the rest by the bar's")
+    func ownLayout() throws {
+        var animator = Animator()
+        func scene(_ width: Double) throws -> Scene {
+            try bar("""
+                item "x" module="text" style="width: \(width)pt"
+                item "a" module="text" style="width: 40pt"
+                item "b" module="text" style="width: 40pt"
+                """, style: "#b { transition: layout 200ms linear }",
+                content: ["x": .text("x"), "a": .text("a"), "b": .text("b")])
+        }
+        animator.retarget(try scene(40), at: start)
+        animator.retarget(try scene(120), at: start)
+
+        let early = animator.presented(at: start + 0.05)
+        #expect(near(item("a", in: early)?.frame.minX, 80), "halfway through the bar's 100ms")
+        #expect(near(item("b", in: early)?.frame.minX, 100), "a quarter through its own 200ms")
+        let later = animator.presented(at: start + 0.15)
+        #expect(near(item("a", in: later)?.frame.minX, 120))
+        #expect(near(item("b", in: later)?.frame.minX, 140))
+        #expect(animator.isMoving(at: start + 0.15))
+        #expect(!animator.isMoving(at: start + 0.2))
+    }
+
+    @Test("a group's items move by the group's layout transition, unless they name their own")
+    func groupLayout() throws {
+        var animator = Animator()
+        func scene(_ width: Double) throws -> Scene {
+            try bar("""
+                item "x" module="text" style="width: \(width)pt"
+                group "g" { item "a" module="text" style="width: 40pt"; item "b" module="text" style="width: 40pt"; }
+                """, style: "#g { transition: layout 200ms linear } #b { transition: layout 400ms linear }",
+                content: ["x": .text("x"), "a": .text("a"), "b": .text("b")])
+        }
+        animator.retarget(try scene(40), at: start)
+        animator.retarget(try scene(120), at: start)
+
+        let early = animator.presented(at: start + 0.1)
+        #expect(near(item("g", in: early)?.frame.minX, 80))
+        #expect(near(item("a", in: early)?.frame.minX, 80), "it keeps to the group's edge")
+        #expect(near(item("b", in: early)?.frame.minX, 100), "a quarter through its own 400ms")
+    }
+
+    @Test("an easing that overshoots carries a frame past its place and back, and it lands there")
+    func overshoot() throws {
+        var animator = Animator()
+        func scene(_ width: Double) throws -> Scene {
+            try bar(#"item "x" module="text" style="width: \#(width)pt"; item "a" module="text" style="width: 40pt""#,
+                    style: "#a { transition: layout 100ms cubic-bezier(0.3, 1.6, 0.5, 1) }",
+                    content: ["x": .text("x"), "a": .text("a")])
+        }
+        animator.retarget(try scene(40), at: start)
+        animator.retarget(try scene(120), at: start)
+        let past = (1...9).compactMap { item("a", in: animator.presented(at: start + Double($0) / 100))?.frame.minX }
+        #expect(past.max() ?? 0 > 122, "it goes past 120 on the way")
+        #expect(item("a", in: animator.presented(at: start + 0.1))?.frame.minX == 120)
+        #expect(!animator.isMoving(at: start + 0.1))
+    }
+
+    @Test("an overshoot runs a scale past its target, and holds what has nowhere past its end to go")
+    func overshootStyle() throws {
+        func scene(_ scale: Double, _ opacity: Double) throws -> Scene {
+            try bar(#"item "a" module="text" style="width: 40pt""#, style: """
+                item { transform: scale(\(scale)); opacity: \(opacity);
+                       transition: transform 100ms cubic-bezier(0.3, 1.6, 0.5, 1), opacity 100ms cubic-bezier(0.3, 1.6, 0.5, 1) }
+                """, content: ["a": .text("a")])
+        }
+        var animator = Animator()
+        animator.retarget(try scene(0.5, 0), at: start)
+        animator.retarget(try scene(1, 1), at: start)
+        let styles = (1...9).compactMap { item("a", in: animator.presented(at: start + Double($0) / 100))?.style }
+        #expect(styles.map(\.transform.scaleX).max() ?? 0 > 1.02)
+        #expect(styles.map(\.opacity).max() == 1, "opacity holds at 1")
+        #expect(item("a", in: animator.presented(at: start + 0.1))?.style.transform.scaleX == 1)
+    }
+
+    @Test("all does not reach layout, which is only ever named")
+    func allIsNotLayout() throws {
+        var animator = Animator()
+        func scene(_ width: Double) throws -> Scene {
+            try bar(#"item "x" module="text" style="width: \#(width)pt"; item "a" module="text" style="width: 40pt""#,
+                    style: "item { transition: all 400ms linear }", content: ["x": .text("x"), "a": .text("a")])
+        }
+        animator.retarget(try scene(40), at: start)
+        animator.retarget(try scene(120), at: start)
+        #expect(near(item("a", in: animator.presented(at: start + 0.05))?.frame.minX, 80), "the bar's 100ms")
+    }
+
     @Test("the whole frame eases, and content keeps its size, centred in it")
     func verticalFrame() throws {
         var animator = Animator()
