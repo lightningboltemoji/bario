@@ -395,7 +395,7 @@ from its `--backdrop`, so `bario --style examples/themes/slots.css --shot out.pn
 
 ## menus
 
-What drops down from an item when it is clicked (DESIGN.md §8), if its `on-click` is `menu`.
+What drops down from an item when it is clicked, if its `on-click` is `menu`.
 `front-app`, `wifi`, `volume`, `battery` and `brightness` bring their own; `bario --shot out.png
 --menu wifi` shows one without a running bar.
 This one is a control centre under the Apple logo: brightness and sound as sliders, reading other

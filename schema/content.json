@@ -41,7 +41,7 @@
     },
 
     "action": {
-      "description": "A shortcut in the action language of an item's on-click (DESIGN.md section 8). A node with one is a control: it is hit by the pointer and matches :hover and :active. In content a WASM module wrote, every verb but menu is delivered back to that module.",
+      "description": "A shortcut in the action language of an item's on-click (spec/content.md). A node with one is a control: it is hit by the pointer and matches :hover and :active. In content a WASM module wrote, every verb but menu is delivered back to that module.",
       "type": "string"
     },
 
@@ -149,7 +149,7 @@
           ]
         },
         "canvas": {
-          "description": "A vector display list painted by the host. See DESIGN.md section 9.1 for the op set.",
+          "description": "A vector display list painted by the host. The op set is in spec/content.md.",
           "type": "object",
           "properties": {
             "width": { "type": "number" },
