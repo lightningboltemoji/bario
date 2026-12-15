@@ -10,7 +10,7 @@ actually write; these are the same contracts with the sugar taken off.
 | `ring.wat` | a renderer module that registers a node type, measures it, and draws it |
 | `weather/` | the design's worked example, in Rust: `http`, permissions, state, render |
 | `surface/` | a native process drawing into shared IOSurfaces with Metal, shown with no copy |
-| `emira/` | another program's stream as a source, a mode that takes part of the bar over, a roll, and a Rust module rendering from the source |
+| `emira/` | another program's stream as a source, a mode that takes part of the bar over, a roll, and Rust modules rendering from the source, one of them every window as its app's glyph |
 | `ping/` | one source feeding several items: an app's Dock badge per item, its state as classes for the stylesheet |
 | `roll/` | a Rust renderer whose node turns its text over as on a drum, animated with `request_frame()` |
 | `themes/` | two stylesheets coloured from each display's wallpaper: one on its slots, one on a generated scheme |
@@ -210,6 +210,50 @@ renderer "roll" path="~/.config/bario/renderers/roll.wasm"
 /* Turn in the bubble's whole inside, clipped where the border begins. */
 #workspace { padding: 0pt 12pt; }
 #workspace roll { --roll-height: 21pt; }
+```
+
+`desk/` shows the whole desktop at once, with no mode: on each display's bar, every workspace with
+windows there, and the one shown opened out into its windows, each its app's icon, the focused one
+marked. A column's stack unwinds in place, top to bottom. `desk/build.sh` installs it, and
+
+```kdl
+// The front app's menu, with no bubble of its own: the focused window opens it.
+source "app" module="front-app"
+
+bar {
+  item "desk" module="wasm" path="~/.config/bario/modules/emira-desk.wasm" {
+    config source="emira" menu="app" {
+      icons "com.mitchellh.ghostty"="terminal"
+    }
+  }
+}
+```
+
+`icons` puts an SF Symbol or a file in place of an app's own icon. Under the default
+`icon-rendering: monochrome` an app's icon is its glyph, as the system's tinted style draws it,
+so the strip reads as one colour. Each workspace, its number and each window carries an `id`, so
+transitions follow them as they move, arrive and leave:
+
+```css
+#desk { padding: 0 6pt; }
+#desk .ws {
+  padding: 0 6pt;
+  gap: 4pt;
+  border-radius: 12pt;
+  opacity: 0.5;
+  transition: layout 240ms ease-out, background 200ms ease-out, opacity 200ms ease-out;
+}
+#desk .ws.shown { opacity: 1; background: rgba(255, 255, 255, 0.12); }
+#desk .window {
+  padding: 3pt;
+  border-radius: 11pt;
+  opacity: 0.6;
+  transition: layout 240ms ease-out, background 200ms ease-out, opacity 200ms ease-out,
+    transform 240ms ease-out;
+}
+#desk .window.focused { opacity: 1; background: rgba(255, 255, 255, 0.2); }
+#desk .glyph { icon-size: 16pt; }
+@starting-style { #desk .window { opacity: 0; transform: scale(0.4); } }
 ```
 
 The pieces are general. `source` puts any program's stream in the store, `mode` turns a
