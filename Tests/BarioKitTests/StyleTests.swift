@@ -353,6 +353,18 @@ struct StyleTests {
         #expect(Color.blend(.system("labelColor"), .accent, 1) == .accent)
     }
 
+    @Test("colours blend premultiplied, so one fading to nothing keeps its colour on the way")
+    func premultipliedBlend() throws {
+        let red = RGBA(r: 1, g: 0, b: 0)
+        #expect(Color.blend(.rgba(red), .clear, 0.5) == .rgba(RGBA(r: 1, g: 0, b: 0, a: 0.5)))
+        #expect(Background.blend(.color(.rgba(red)), .none, 0.5) == .color(.rgba(RGBA(r: 1, g: 0, b: 0, a: 0.5))))
+        // A symbolic end is resolved at commit, and blends the same way there.
+        #expect(ColorResolver(accent: red).resolve(.mix(.accent, .clear, 0.25)) == RGBA(r: 1, g: 0, b: 0, a: 0.75))
+        // Opaque ends blend as they always did.
+        #expect(Color.blend(.rgba(RGBA(r: 0, g: 0, b: 0)), .rgba(RGBA(r: 1, g: 1, b: 1)), 0.5)
+                == .rgba(RGBA(r: 0.5, g: 0.5, b: 0.5)))
+    }
+
     @Test("easings hit their ends and move monotonically")
     func easing() throws {
         for easing in [Easing.linear, .ease, .easeIn, .easeOut, .easeInOut] {

@@ -118,6 +118,17 @@ public struct RGBA: Sendable, Hashable {
     public var cgColor: CGColor { CGColor(srgbRed: r, green: g, blue: b, alpha: a) }
     public var nsColor: NSColor { NSColor(srgbRed: r, green: g, blue: b, alpha: a) }
 
+    /// `t` of the way to `other`, premultiplied as CSS interpolates: a colour fading to
+    /// transparent keeps its hue all the way, where straight channels would pass through black.
+    public func blended(to other: RGBA, _ t: Double) -> RGBA {
+        let alpha = lerp(a, other.a, t)
+        guard alpha > 0 else {
+            return RGBA(r: lerp(r, other.r, t), g: lerp(g, other.g, t), b: lerp(b, other.b, t), a: 0)
+        }
+        func channel(_ x: CGFloat, _ y: CGFloat) -> CGFloat { lerp(x * a, y * other.a, t) / alpha }
+        return RGBA(r: channel(r, other.r), g: channel(g, other.g), b: channel(b, other.b), a: alpha)
+    }
+
     /// `#rrggbb`, or `#rrggbbaa` when it is not opaque: how a computed colour is written back
     /// out, for a renderer reading custom properties or a person reading a palette.
     public var hex: String {

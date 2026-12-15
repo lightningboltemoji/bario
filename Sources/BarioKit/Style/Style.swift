@@ -327,10 +327,7 @@ extension Color {
     public static func blend(_ a: Color, _ b: Color, _ t: Double) -> Color {
         if t <= 0 { return a }
         if t >= 1 || a == b { return b }
-        if case .rgba(let x) = a, case .rgba(let y) = b {
-            return .rgba(RGBA(r: lerp(x.r, y.r, t), g: lerp(x.g, y.g, t),
-                              b: lerp(x.b, y.b, t), a: lerp(x.a, y.a, t)))
-        }
+        if case .rgba(let x) = a, case .rgba(let y) = b { return .rgba(x.blended(to: y, t)) }
         return .mix(a, b, t)
     }
 }

@@ -35,10 +35,7 @@ public struct ColorResolver: Sendable {
         case .accent: return accent
         case .current: return current
         case .system(let name): return ColorResolver.named(name, dark: dark)
-        case .mix(let a, let b, let t):
-            let x = resolve(a), y = resolve(b)
-            return RGBA(r: lerp(x.r, y.r, t), g: lerp(x.g, y.g, t),
-                        b: lerp(x.b, y.b, t), a: lerp(x.a, y.a, t))
+        case .mix(let a, let b, let t): return resolve(a).blended(to: resolve(b), t)
         // Colour functions the parser could not compute, because an input is known only now.
         case .relative(let relative): return relative.evaluate(resolve(relative.origin))
         case .mixed(let mix): return mix.evaluate(resolve(mix.first), resolve(mix.second))
