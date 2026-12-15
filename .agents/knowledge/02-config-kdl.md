@@ -57,6 +57,7 @@ A node becomes:
 Config
   bars: [BarConfig]            one per `bar` node; a display picks the most specific match
   renderers: [RendererConfig]  renderer "ring" path="…"
+  shadowSource: String?        shadows from="windows": a source that says where windows are drawn
 BarConfig
   display: DisplayFilter       .any | .builtIn | .external | .named(String)
   padding, gap, height?, align, hole, option (interact | reveal), notch policy, elements

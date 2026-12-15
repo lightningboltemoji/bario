@@ -165,13 +165,48 @@ it leaves out.
   does not model, and the match against the screen is correspondingly loose.
 - **`--no-window-shadows`** turns the whole thing off, including the poll. It is also the
   measuring instrument: it is what makes bario's strip a clean "without".
+- **A source's frame and the bar's reach the screen in two processes' commits**, so the bar may
+  trail what it follows by a refresh. Not visible in the VM, and not measured on hardware.
 - `bario --shot out.png --window <gap>` casts one full-width focused window that many points
   below the bar, which is the arrangement the feature exists for, so the seam can be looked at
   without a screen.
 
-## The fast path that is not built
+## Where a source says windows are drawn
 
-emira already knows, every frame, where each window is, which is focused, and what shadow it
-draws — and bario has a socket. A `shadow-casters` message would be exact, would cost no polling
-at all, and would let a window manager declare the decorations this survey cannot see. bario has
-to be right standing alone, so the poll is the design and that would be an optimisation.
+`Capture/DrawnWindows.swift`, and `shadows from="…"` in the config. A window manager that
+animates with stand-ins — pictures of windows on a cover of its own — moves the real windows as
+soon as the cover is up, then draws the pictures getting there. For that half second the list is
+right about the wrong thing: the bar casts the arriving windows' shadows at their destination at
+once and drops the leaving windows' early, while the desktop under the bar shows them somewhere
+else, and the bar's bottom edge becomes a line, shadow above and wallpaper below. No polling rate
+fixes that.
+
+So a source can say where windows are drawn, and its word stands in for the list's:
+
+```kdl
+source "windows" module="exec" interval="watch" { command "emira" "watch" "presentation" }
+shadows from="windows"
+```
+
+The source writes in the window server's own terms, so neither side knows anything about the
+other: `{"windows": [{"number", "bounds": {"X", "Y", "Width", "Height"}, "alpha", "focused",
+"cornerRadius"}]}`, the number being `kCGWindowNumber` and the bounds `kCGWindowBounds`. Only
+`number` and `bounds` are required.
+
+- **A window the source names stands where it says**, in its own place in the list, as often as
+  it is named; one the list does not have is added in front. The key window is still decided
+  from the list as it is.
+- **`alpha` scales the shadow.** A window half dissolved casts half a shadow, and one at `0`
+  casts none: that is how a source says a window is drawn nowhere while its real one stands
+  behind the cover.
+- **`focused` is believed over the frontmost app**, and once a source says one window is the
+  key window, no other is.
+- **A source that has exited says nothing.** A non-zero `exit-code` means its process is gone,
+  and so is whatever cover it had up.
+- **Each line is sampled as it lands** (`ShadowWatcher.follow`, on `StateStore.values(of:)`),
+  not at the next tick: a source writing at all means something is moving.
+
+Against emira's pinch in a VM, the bar's bottom edge now stays within four 8-bit levels of the
+desktop just below it through every switch, where it stepped by six for 50–130ms per switch
+before.
+

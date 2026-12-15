@@ -59,9 +59,11 @@ public enum ConfigLoader {
                 config.sources.append(try source(node))
             case "mode":
                 config.modes.append(try mode(node))
+            case "shadows":
+                config.shadowSource = try shadows(node, sources: nodes)
             default:
-                throw KDLError("'\(node.name)' is not a top-level node; expected bar, renderer, source or mode",
-                               at: node.position)
+                throw KDLError("'\(node.name)' is not a top-level node; expected bar, renderer, source, "
+                               + "mode or shadows", at: node.position)
             }
         }
         if config.bars.isEmpty {
@@ -126,6 +128,36 @@ public enum ConfigLoader {
         if shown {
             throw KDLError("source \"\(source.name)\" is never shown, so it takes no format, content, "
                            + "menu, when, unless or on-click; show its state from an item", at: node.position)
+        }
+        return source
+    }
+
+    /// `shadows from="windows"`: a source whose state says where windows are drawn when that is
+    /// not where the window server has them. It must be a source, declared anywhere in the file:
+    /// an item's state is what it shows, not where windows are.
+    private static func shadows(_ node: KDLNode, sources nodes: [KDLNode]) throws -> String {
+        var source: String?
+        for property in node.properties {
+            switch property.name {
+            case "from":
+                guard let name = property.value.stringValue, !name.isEmpty else {
+                    throw KDLError("shadows from takes the name of a source", at: property.position)
+                }
+                source = name
+            default:
+                throw KDLError("shadows takes from, not '\(property.name)'", at: property.position)
+            }
+        }
+        guard let source else {
+            throw KDLError("shadows needs the source that says where windows are drawn, "
+                           + "e.g. shadows from=\"windows\"", at: node.position)
+        }
+        let declared = nodes.filter { $0.name == "source" }.compactMap { $0.argument(0)?.value.stringValue }
+        guard declared.contains(source) else {
+            let known = declared.isEmpty ? "there are none" : "the ones that exist are "
+                + declared.map { "\"\($0)\"" }.joined(separator: ", ")
+            throw KDLError("shadows from names a source \"\(source)\" that no source node declares; \(known)",
+                           at: node.position)
         }
         return source
     }

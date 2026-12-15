@@ -82,6 +82,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
         }
         if options.windowShadows {
             shadows.onChange = { [weak self] id, field in self?.loop.setShadows(field, for: id) }
+            shadows.follow(theme.config.shadowSource, in: host.store)
         }
         loop.renderers.load(theme.config.renderers, store: host.store, events: host.events)
         let items = theme.config.bars.flatMap(\.items)
@@ -1019,6 +1020,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
         loop.liveStyle = Stylesheet()      // a socket delta lasts until the file it was iterating on
         loop.stylesheet = next.stylesheet
         loop.config = next.config
+        if options.windowShadows { shadows.follow(next.config.shadowSource, in: host.store) }
         // A bar's height is how tall its cover is, and how much desktop to photograph.
         syncDisplays()
         // Renderers and decoded rasters are layout inputs.

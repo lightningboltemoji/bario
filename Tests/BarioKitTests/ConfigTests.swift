@@ -114,6 +114,30 @@ struct ConfigTests {
         #expect(strip(builtIn: false, menuBar: 39) == 39)
     }
 
+    @Test("shadows follow a source, and only one that is declared")
+    func shadowSource() throws {
+        let config = try ConfigLoader.parse("""
+        shadows from="windows"
+        bar { item "app" module="front-app" }
+        source "windows" module="exec" interval="watch" { command "wm" "watch" "windows" }
+        """)
+        #expect(config.shadowSource == "windows")
+        #expect(try ConfigLoader.parse(#"bar { item "app" module="front-app" }"#).shadowSource == nil)
+
+        #expect(message("""
+        shadows from="windows"
+        bar { item "windows" module="front-app" }
+        """).contains("no source node declares"))
+        #expect(message("""
+        shadows
+        bar { item "app" module="front-app" }
+        """).contains("needs the source"))
+        #expect(message("""
+        shadows to="windows"
+        bar { item "app" module="front-app" }
+        """).contains("takes from"))
+    }
+
     @Test("durations")
     func durations() throws {
         #expect(ConfigLoader.parseDuration("500ms") == 0.5)

@@ -727,7 +727,9 @@ filter, whatever `capturesShadowsOnly` is set to. The cover would erase them any
 opaque over a strip the system draws as transparent — and a window near the top of the screen
 casts a shadow that reaches well into the bar, so the bar would end in a hard edge exactly where
 the gradient below it carries on. So bario casts them itself, from the window server's list of
-what is on screen, as Core Animation shadows over the photograph. One measured Gaussian per
+what is on screen — or, for windows a source says are drawn somewhere else, as a window manager
+animating with stand-ins does, from that (`shadows from="…"`) — as Core Animation shadows over
+the photograph. One measured Gaussian per
 window — a different one for the key window, which casts far wider — fitted to the real screen
 above a window's top edge and beside it at once, and verified back against it to under one level
 of 8-bit grey; `contrast: auto` reads the same field, so an item over the

@@ -9,13 +9,18 @@ public struct Config: Sendable, Equatable {
     /// never laid out. DESIGN.md §3.
     public var sources: [ItemConfig]
     public var modes: [ModeConfig]
+    /// The source whose state says where windows are drawn when that is not where the window
+    /// server has them (`shadows from="…"`), or nil to trust the window server alone.
+    /// `DrawnWindow` is what it has to write.
+    public var shadowSource: String?
 
     public init(bars: [BarConfig] = [], renderers: [RendererConfig] = [],
-                sources: [ItemConfig] = [], modes: [ModeConfig] = []) {
+                sources: [ItemConfig] = [], modes: [ModeConfig] = [], shadowSource: String? = nil) {
         self.bars = bars
         self.renderers = renderers
         self.sources = sources
         self.modes = modes
+        self.shadowSource = shadowSource
     }
 
     /// The first item or source of that name, which is the one that runs.

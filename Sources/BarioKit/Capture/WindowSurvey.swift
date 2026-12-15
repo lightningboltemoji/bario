@@ -1,17 +1,26 @@
 import AppKit
 
-/// One window as the window server describes it.
+/// One window as the window server describes it, or as a source says it is drawn.
 public struct SurveyedWindow: Sendable, Hashable {
     public var id: CGWindowID
     /// In screen coordinates: y up, origin at the bottom left of the primary display, like
     /// `NSScreen.frame`. The window server's own list is y-down from the top of it.
     public var frame: CGRect
     public var pid: pid_t
+    /// How much of it is drawn. The list's windows are whole; one a source has dissolving is not.
+    public var alpha: Double
+    /// Whether it is the key window, when something knows better than the frontmost app does.
+    public var focused: Bool?
+    public var cornerRadius: Double?
 
-    public init(id: CGWindowID, frame: CGRect, pid: pid_t) {
+    public init(id: CGWindowID, frame: CGRect, pid: pid_t, alpha: Double = 1, focused: Bool? = nil,
+                cornerRadius: Double? = nil) {
         self.id = id
         self.frame = frame
         self.pid = pid
+        self.alpha = alpha
+        self.focused = focused
+        self.cornerRadius = cornerRadius
     }
 }
 
@@ -55,15 +64,45 @@ public enum WindowSurvey {
         return windows.first { $0.pid == frontmost }?.id
     }
 
+    /// The list with a source's word on where some of its windows are drawn: a window the source
+    /// names stands where it says, in its own place in the list, however many times it is named —
+    /// a window crossing displays is drawn on both — and one the list does not have is added at
+    /// the front, where a window drawn over a cover is.
+    public static func redrawn(_ windows: [SurveyedWindow], by drawn: [DrawnWindow],
+                               primaryMaxY: CGFloat) -> [SurveyedWindow] {
+        guard !drawn.isEmpty else { return windows }
+        let named = Dictionary(grouping: drawn, by: \.id)
+        func stand(_ window: DrawnWindow, pid: pid_t) -> SurveyedWindow {
+            SurveyedWindow(id: window.id,
+                           frame: CGRect(x: window.bounds.minX,
+                                         y: primaryMaxY - window.bounds.maxY,
+                                         width: window.bounds.width, height: window.bounds.height),
+                           pid: pid, alpha: window.alpha, focused: window.focused,
+                           cornerRadius: window.cornerRadius)
+        }
+        let listed = Set(windows.map(\.id))
+        let added = drawn.filter { !listed.contains($0.id) }.map { stand($0, pid: 0) }
+        return added + windows.flatMap { window -> [SurveyedWindow] in
+            guard let drawn = named[window.id] else { return [window] }
+            return drawn.map { stand($0, pid: window.pid) }
+        }
+    }
+
     /// The field one bar sees: the windows near enough to reach it, in the bar's coordinates.
     ///
     /// A window on another display is culled by the same reach test as one too far down, since
-    /// its rectangle lands outside this bar's altogether.
+    /// its rectangle lands outside this bar's altogether. A window that says whether it is the
+    /// key window is believed; and once one says it is, `focused` — the frontmost app's guess —
+    /// is not, since there is one key window.
     public static func field(for display: DisplayInfo, windows: [SurveyedWindow],
                              focused: CGWindowID?) -> ShadowField {
         let barBottom = display.frame.maxY - display.stripHeight
+        let claimed = windows.contains { $0.focused == true }
         let casters = windows.compactMap { window -> ShadowCaster? in
-            let shadow = WindowShadow.of(focused: window.id == focused)
+            guard window.alpha > 0.01 else { return nil }
+            var shadow = WindowShadow.of(focused: window.focused ?? (!claimed && window.id == focused))
+            // A window half drawn casts half a shadow: the picture and its shadow fade together.
+            shadow.opacity *= window.alpha
             let rect = CGRect(x: window.frame.minX - display.frame.minX,
                               y: window.frame.minY - barBottom,
                               width: window.frame.width, height: window.frame.height)
@@ -72,7 +111,8 @@ public enum WindowSurvey {
                   rect.maxX + shadow.reachSide > 0,
                   rect.minX - shadow.reachSide < display.frame.width
             else { return nil }
-            return ShadowCaster(rect: rect, shadow: shadow)
+            return ShadowCaster(rect: rect, cornerRadius: window.cornerRadius ?? ShadowCaster.windowCorner,
+                                shadow: shadow)
         }
         return ShadowField(casters: casters)
     }
@@ -104,6 +144,11 @@ public final class ShadowWatcher {
     private var fields: [CGDirectDisplayID: ShadowField] = [:]
     private var unchanged = 0
     private var timer: Timer?
+    /// What the followed source says is drawn somewhere the list does not have it.
+    private(set) var drawn: [DrawnWindow] = []
+    /// The source being followed, and the subscription doing it.
+    private var following: String?
+    private var watch: Task<Void, Never>?
     private let own = ProcessInfo.processInfo.processIdentifier
     /// Swapped out in tests, which have no window server worth asking.
     var survey: (CGFloat, pid_t?) -> [SurveyedWindow] = WindowSurvey.windows
@@ -112,12 +157,39 @@ public final class ShadowWatcher {
 
     public init() {}
 
+    /// Take where windows are drawn from `source`'s state as well as from the list, forgetting
+    /// the last source's word; nil follows none. Every line the source writes is sampled at once
+    /// rather than at the next tick, since a source that has one is saying something is moving.
+    public func follow(_ source: String?, in store: StateStore) {
+        guard source != following else { return }
+        following = source
+        watch?.cancel()
+        watch = nil
+        redraw([])
+        guard let source else { return }
+        watch = Task { [weak self] in
+            for await values in await store.values(of: [source]) {
+                guard !Task.isCancelled else { return }
+                self?.redraw(DrawnWindow.parse(values.first ?? nil))
+            }
+        }
+    }
+
+    /// Where a source says windows are drawn now.
+    func redraw(_ drawn: [DrawnWindow]) {
+        guard drawn != self.drawn else { return }
+        self.drawn = drawn
+        sample()
+    }
+
     /// One sample. Returns whether any bar's field changed.
     @discardableResult
     public func sample() -> Bool {
         guard !displays.isEmpty else { return false }
-        let windows = survey(primaryMaxY(), own)
-        let focused = WindowSurvey.focusedWindow(in: windows, frontmost: frontmost())
+        let listed = survey(primaryMaxY(), own)
+        // The key window is the frontmost app's in the list as it is, not as it is drawn.
+        let focused = WindowSurvey.focusedWindow(in: listed, frontmost: frontmost())
+        let windows = WindowSurvey.redrawn(listed, by: drawn, primaryMaxY: primaryMaxY())
         var moved = false
         var seen: Set<CGDirectDisplayID> = []
         for display in displays {

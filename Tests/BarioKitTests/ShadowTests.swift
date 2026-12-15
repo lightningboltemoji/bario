@@ -249,6 +249,127 @@ struct WindowSurveyTests {
         #expect(reported.count == 2)
         watcher.stop()
     }
+
+    // Where a source says windows are drawn
+
+    /// The display's top is y 900 in screen space, so `top` below the bar is `34 + top` below it in
+    /// the window server's y-down space.
+    func drawn(_ id: CGWindowID, top: CGFloat, alpha: Double = 1, focused: Bool? = nil,
+               cornerRadius: Double? = nil) -> DrawnWindow {
+        DrawnWindow(id: id, bounds: CGRect(x: 100, y: 34 + top, width: 800, height: 500),
+                    alpha: alpha, focused: focused, cornerRadius: cornerRadius)
+    }
+
+    @Test("a source's line is read in the window server's terms, and a dead source says nothing")
+    func parsing() throws {
+        let line = try JSONValue(parsing: #"""
+        {"exit-code": 0, "windows": [
+          {"number": 7, "bounds": {"X": 20, "Y": 46, "Width": 990, "Height": 926},
+           "alpha": 0.5, "focused": true, "cornerRadius": 10},
+          {"number": 8, "bounds": {"X": 0, "Y": 0, "Width": 10, "Height": 10}},
+          {"number": 9},
+          {"bounds": {"X": 0, "Y": 0, "Width": 10, "Height": 10}}
+        ]}
+        """#)
+        #expect(DrawnWindow.parse(line) == [
+            DrawnWindow(id: 7, bounds: CGRect(x: 20, y: 46, width: 990, height: 926), alpha: 0.5,
+                        focused: true, cornerRadius: 10),
+            DrawnWindow(id: 8, bounds: CGRect(x: 0, y: 0, width: 10, height: 10)),
+        ])
+        // The process that wrote it has gone, and whatever cover it had went with it.
+        let exited = try JSONValue(parsing: #"""
+        {"exit-code": 1, "windows": [{"number": 7, "bounds": {"X": 0, "Y": 0, "Width": 1, "Height": 1}}]}
+        """#)
+        #expect(DrawnWindow.parse(exited).isEmpty)
+        #expect(DrawnWindow.parse(nil).isEmpty)
+        #expect(DrawnWindow.parse(.object([:])).isEmpty)
+    }
+
+    @Test("a window the source names stands where it says, and the rest where the list has them")
+    func redrawing() {
+        let listed = [window(1, top: 10, pid: 5), window(2, top: 300, pid: 6)]
+        let windows = WindowSurvey.redrawn(listed, by: [drawn(1, top: 60), drawn(3, top: 0)],
+                                           primaryMaxY: 900)
+        #expect(windows.map(\.id) == [3, 1, 2])
+        // Moved, and still its app's: the key window is decided from the list as it is.
+        #expect(windows[1].frame == window(1, top: 60, pid: 5).frame)
+        #expect(windows[1].pid == 5)
+        #expect(windows[2] == listed[1])
+        // Named twice, drawn twice: a window crossing displays is on both covers.
+        let twice = WindowSurvey.redrawn(listed, by: [drawn(1, top: 60), drawn(1, top: 80)],
+                                         primaryMaxY: 900)
+        #expect(twice.map(\.id) == [1, 1, 2])
+        #expect(WindowSurvey.redrawn(listed, by: [], primaryMaxY: 900) == listed)
+    }
+
+    @Test("a window drawn half dissolved casts half a shadow, and one drawn nowhere casts none")
+    func dissolving() throws {
+        let windows = WindowSurvey.redrawn([window(1, top: 10), window(2, top: 10)],
+                                           by: [drawn(1, top: 10, alpha: 0.5, cornerRadius: 9),
+                                                drawn(2, top: 10, alpha: 0)],
+                                           primaryMaxY: 900)
+        let field = WindowSurvey.field(for: display, windows: windows, focused: nil)
+        let caster = try #require(field.casters.first)
+        #expect(field.casters.count == 1)
+        #expect(caster.shadow.opacity == WindowShadow.unfocused.opacity * 0.5)
+        #expect(caster.shadow.sigma == WindowShadow.unfocused.sigma)
+        #expect(caster.cornerRadius == 9)
+    }
+
+    @Test("a source that says which window is the key one is believed over the frontmost app")
+    func drawnFocus() {
+        // The frontmost app's window is 1; the source draws 2 as the key window.
+        let listed = [window(1, top: 10, pid: 7), window(2, top: 10, pid: 9), window(3, top: 10, pid: 9)]
+        let claimed = WindowSurvey.redrawn(listed, by: [drawn(2, top: 10, focused: true)],
+                                           primaryMaxY: 900)
+        #expect(WindowSurvey.field(for: display, windows: claimed, focused: 1).casters.map(\.shadow)
+                == [.unfocused, .focused, .unfocused])
+        // Saying only that a window is *not* the key one leaves the rest to the frontmost app.
+        let declined = WindowSurvey.redrawn(listed, by: [drawn(3, top: 10, focused: false)],
+                                            primaryMaxY: 900)
+        #expect(WindowSurvey.field(for: display, windows: declined, focused: 1).casters.map(\.shadow)
+                == [.focused, .unfocused, .unfocused])
+    }
+
+    @Test("the watcher follows its source line by line, and lets go of one it no longer follows")
+    @MainActor
+    func followingASource() async throws {
+        let watcher = ShadowWatcher()
+        var fields: [ShadowField] = []
+        watcher.survey = { _, _ in [window(1, top: 10)] }
+        watcher.frontmost = { 1 }
+        watcher.primaryMaxY = { 900 }
+        watcher.onChange = { _, field in fields.append(field) }
+        watcher.displays = [display]
+        watcher.stop()
+        let store = StateStore()
+        let moved = try JSONValue(parsing: #"""
+        {"exit-code": 0, "windows": [{"number": 1, "bounds": {"X": 100, "Y": 64, "Width": 800, "Height": 500}}]}
+        """#)
+
+        watcher.follow("wm", in: store)
+        await store.merge(moved, at: "wm")
+        try await until { watcher.drawn.count == 1 }
+        // Drawn 30pt below the bar rather than 10, so it casts from there — and at once, not at a tick.
+        #expect(fields.last?.casters.first?.rect.maxY == -30)
+
+        await store.merge(try JSONValue(parsing: #"{"windows": []}"#), at: "wm")
+        try await until { watcher.drawn.isEmpty }
+        #expect(fields.last?.casters.first?.rect.maxY == -10)
+
+        await store.merge(moved, at: "wm")
+        try await until { watcher.drawn.count == 1 }
+        watcher.follow(nil, in: store)
+        #expect(watcher.drawn.isEmpty)
+        #expect(fields.last?.casters.first?.rect.maxY == -10)
+    }
+
+    /// Poll a condition the main actor makes true once a stream's value has been delivered.
+    @MainActor
+    func until(_ condition: @MainActor () -> Bool) async throws {
+        for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(condition())
+    }
 }
 
 @Suite("Shadows on the bar")
