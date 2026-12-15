@@ -3,7 +3,6 @@ import Testing
 @testable import BarioKit
 
 /// The compositor on detached layer trees: what a commit makes, keeps, removes and draws.
-///
 @Suite("Compositor")
 @MainActor
 struct CompositorTests {
@@ -464,7 +463,6 @@ struct CompositorTests {
     }
 }
 
-/// Backdrops for tests.
 enum PaintTestImages {
     static func flat(_ grey: Double, width: Int = 400, height: Int = 48) -> CGImage {
         let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

@@ -489,8 +489,8 @@ struct SceneLayoutTests {
     }
 }
 
-/// swift-testing's `#expect` compares a `CGFloat` against a `Double` expression as two
-/// different types and fails silently, so every geometry assertion here goes through these.
+/// `#expect` compares a `CGFloat` against a `Double` expression as unrelated types and fails
+/// silently, so geometry assertions go through these.
 extension CGRect {
     var x: Double { Double(minX) }
     var y: Double { Double(minY) }

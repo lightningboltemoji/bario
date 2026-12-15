@@ -53,8 +53,8 @@ public final class Menu {
     /// A slider being dragged, and the value it was dragged to: shown in place of the rendered
     /// one until a render after the release has had its say.
     var dragged: (path: [Int], value: Double, released: Bool)?
-    /// How far its rows are scrolled up, when it is taller than its room,
-    /// and a control to scroll into view at its next layout.
+    /// How far its rows are scrolled up when it is taller than its room, and a control to
+    /// scroll into view at its next layout.
     public internal(set) var scroll: CGFloat = 0
     var reveal: [Int]?
 
@@ -132,7 +132,6 @@ extension SceneNode {
         return actions.isControl ? (path, self) : nil
     }
 
-    /// The node at an index path from this one.
     func node(at path: [Int]) -> SceneNode? {
         guard let first = path.first else { return self }
         guard children.indices.contains(first) else { return nil }
@@ -154,7 +153,6 @@ extension SceneNode {
 }
 
 extension Node {
-    /// The tree with the node at `path` replaced by what `change` makes of it.
     func replacing(at path: [Int], _ change: (Node) -> Node) -> Node {
         guard let first = path.first else { return change(self) }
         var node = self

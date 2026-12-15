@@ -337,7 +337,7 @@ pub fn spacer() -> Value {
     json!({ "spacer": {} })
 }
 
-/// A vector drawing the host paints. See DESIGN.md section 9.1 for the op set.
+/// A vector drawing the host paints. The ops are in `spec/content.md`.
 pub fn canvas(width: f64, ops: Vec<Value>) -> Value {
     json!({ "canvas": { "width": width, "ops": ops } })
 }

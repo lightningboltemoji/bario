@@ -3,7 +3,7 @@ import CoreText
 
 /// Draws one leaf into an image with CoreGraphics, CoreText and SF Symbols. It draws in bar
 /// coordinates, into an image that covers only the rectangle asked for, at the display's
-/// scale. Backgrounds and meters are layers, and never come here. DESIGN.md §10.
+/// scale. Backgrounds and meters are layers, and never come here.
 @MainActor
 struct NodeRasterizer {
     /// `currentColor` at the top of the tree is the bar's own colour.

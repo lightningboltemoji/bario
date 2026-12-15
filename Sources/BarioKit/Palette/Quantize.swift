@@ -81,8 +81,8 @@ struct Quantizer {
 
     /// Weighted k-means over the bins. Seeded with the heaviest bin, then each time with the bin
     /// furthest from every centre so far, by √weight × distance², so a small vivid patch can
-    /// claim a centre of its own. Runs until no centre moves by 10⁻⁵. Returns the clusters'
-    /// centres and weights, heaviest first, without empty ones.
+    /// claim a centre of its own. Returns the clusters' centres and weights, heaviest first,
+    /// without empty ones.
     func clusters(k: Int = 16) -> [(color: Oklab, weight: Double)] {
         guard let heaviest = bins.indices.max(by: { bins[$0].weight < bins[$1].weight }) else { return [] }
         func distance2(_ x: Oklab, _ y: Oklab) -> Double {

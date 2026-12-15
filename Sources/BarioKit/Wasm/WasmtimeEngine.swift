@@ -3,10 +3,6 @@ import Foundation
 
 /// The `WasmEngine` on wasmtime's Pulley interpreter, through bariowasm's C ABI (`Engine/`).
 /// Everything runtime-specific lives here; the rest of bario talks to the protocol.
-///
-/// Pulley runs bytecode Cranelift compiles a module to, so there is no executable memory and
-/// nothing the hardened runtime refuses; and a call that runs past its instance's deadline is
-/// interrupted where it stands. See .agents/knowledge/23-wasmtime.md.
 public final class WasmtimeEngine: WasmEngine, @unchecked Sendable {
     /// One per process will do: an engine is a compiler configuration and the thread that ticks
     /// for deadlines, and nothing in it belongs to a module.
@@ -56,7 +52,6 @@ public final class WasmtimeEngine: WasmEngine, @unchecked Sendable {
     }
 }
 
-/// WebAssembly text assembled into a binary module.
 func wat2wasm(_ text: String) throws -> [UInt8] {
     let source = Array(text.utf8)
     var bytes: UnsafeMutablePointer<UInt8>?

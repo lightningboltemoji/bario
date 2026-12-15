@@ -1,11 +1,8 @@
-# bario build entry points: the Swift build + test loop, and the app bundle the bar ships in.
-
 # --- Swift Testing toolchain wiring -----------------------------------------------------------
-# Under a full Xcode or a swift.org toolchain, `swift test` runs Swift Testing out of the box.
-# A CommandLineTools-only install ships Testing.framework + libTestingMacros.dylib but doesn't
-# wire them into SwiftPM's explicit-module test build, so we load the macro plugin and add the
-# framework/interop rpaths explicitly. We detect that case by probing for the CLT plugin; when
-# it's absent (i.e. Xcode is active) TEST_FLAGS stays empty and `swift test` runs unmodified.
+# A Command Line Tools install ships Testing.framework and libTestingMacros.dylib but doesn't wire
+# them into SwiftPM's explicit-module test build, so when the CLT plugin is there this loads it and
+# adds the framework and interop rpaths. Under Xcode or a swift.org toolchain the probe finds
+# nothing, and `swift test` runs unmodified.
 DEVDIR          := $(shell xcode-select -p 2>/dev/null)
 TESTING_PLUGIN  := $(DEVDIR)/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib
 TESTING_FWK     := $(DEVDIR)/Library/Developer/Frameworks
@@ -22,15 +19,12 @@ endif
 # --- Linker search-path noise -------------------------------------------------------------------
 # The same CLT-only install makes SwiftPM pass `-F $(DEVDIR)/Developer/Library/Frameworks` (and a
 # matching `-L .../Developer/usr/lib` for executable products) on every link. That subtree only
-# exists inside Xcode.app, so ld warns once per target — lines that bury real diagnostics. The
-# flags are SwiftPM's own, not ours: nothing in Package.swift can drop them, and nothing we link
-# lives there, so the paths are pure noise.
+# exists inside Xcode.app, so ld warns once per target, burying real diagnostics, and nothing in
+# Package.swift can drop SwiftPM's own flags.
 #
-# So filter, narrowly: only `search path ... not found` lines naming that one directory, and only on
-# stderr. Every other diagnostic still passes through; `swift build` writes its progress to stdout,
-# which is left alone so it keeps its tty (in-place progress line, colors); and a redirect — as
-# opposed to a pipe — leaves the exit status intact, so a failed build still fails the target.
-# Requires bash for `>(...)`; make's default /bin/sh would not do.
+# So filter narrowly: only `search path ... not found` lines naming that one directory, and only on
+# stderr. stdout keeps its tty for the progress line, and a redirect, unlike a pipe, keeps the exit
+# status, so a failed build still fails the target. `>(...)` needs bash.
 SHELL   := /bin/bash
 LD_NOISE = ld: warning: search path '$(DEVDIR)/Developer/.*' not found
 QUIET    = 2> >(grep -vE "$(LD_NOISE)" >&2)
@@ -43,10 +37,9 @@ release: engine
 	swift build -c release $(QUIET)
 
 # --- The WASM engine ---------------------------------------------------------------------------
-# wasmtime's Pulley interpreter behind bariowasm's C ABI (Engine/). SwiftPM cannot run cargo, so the
-# static library is built here and wrapped as the XCFramework Package.swift names as a binary target.
-# Cargo is incremental: an unchanged engine costs a moment, a cold one about a minute. A plain
-# `swift build` works once this has run.
+# SwiftPM cannot run cargo, so the static library is built here and wrapped as the XCFramework
+# Package.swift names as a binary target. An unchanged engine costs a moment, a cold one about a
+# minute, and a plain `swift build` works once this has run.
 ENGINE     := Engine
 ENGINE_LIB := $(ENGINE)/target/bario/libbariowasm.a
 ENGINE_XCF := Frameworks/BarioWasm.xcframework
@@ -60,13 +53,11 @@ $(ENGINE_XCF): $(ENGINE_LIB) $(wildcard $(ENGINE)/include/*)
 	rm -rf $@
 	xcodebuild -create-xcframework -library $(ENGINE_LIB) -headers $(ENGINE)/include -output $@ >/dev/null
 
-# Two passes. Most of the suite is pure — layout, style, pixels, a frame loop on a clock the test
-# moves — and runs in parallel. The suites in REAL_TIME wait on something real instead: the kernel's
-# file events, processes, sockets, a Mach port, module tasks on real budgets. In parallel with the
-# rest, they share the machine and its one main thread with every other test in the run, and on a
-# hosted runner, several times slower than a laptop, a wait that takes a millisecond here can take
-# seconds. So they run afterwards, one at a time. A test that waits on the real world belongs in a
-# suite listed here, and waits the way Tests/BarioKitTests/Waiting.swift says.
+# The suites in REAL_TIME wait on something real: file events, processes, sockets, a Mach port,
+# module tasks on real budgets. In parallel with the rest they share the machine and its one main
+# thread with every other test in the run, and on a hosted runner, several times slower than a
+# laptop, a wait that takes a millisecond here can take seconds. So they run afterwards, one at a
+# time. A test that waits on the real world belongs in a suite listed here.
 REAL_TIME := \.(FileWatcherTests|ExecTests|SocketServerTests|SocketClientTests|SurfaceHandOffTests|ModuleHostTests|WasmModuleTests|WasmDeadlineTests|LoginShellTests)/
 
 test: engine
@@ -79,10 +70,8 @@ clean:
 	rm -rf $(DIST)
 
 # --- Version -------------------------------------------------------------------------------------
-# The git tag is the only version authority; nothing in the tree carries a number. A tagged commit
-# builds `0.2.0`, anything else builds what `git describe` says, and outside a checkout `0.0.0`.
-# `app` stamps both keys into the bundle's *copy* of the plist, never the source, and `barioVersion`
-# reads them back out at runtime — so an unbundled build reports `dev`, which is what it is.
+# The git tag is the only version authority; nothing in the tree carries a number. `app` stamps
+# both keys into the bundle's copy of the plist, never the source.
 GIT_DESCRIBE := $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null)
 VERSION      ?= $(if $(GIT_DESCRIBE),$(patsubst v%,%,$(GIT_DESCRIBE)),0.0.0)
 BUILD        ?= $(shell git rev-list --count HEAD 2>/dev/null || echo 0)
@@ -91,24 +80,10 @@ print-version:
 	@echo $(VERSION)
 
 # --- bario.app -------------------------------------------------------------------------------
-# The bundle exists so Screen Recording permission attaches to a stable bundle identifier rather
-# than to whichever terminal launched the binary — grant it to a terminal and you have granted it
-# to everything that terminal ever runs. It is also the only way macOS will show the Location
-# prompt the wifi module needs for an SSID. Assembled by hand rather than by Xcode because there
-# is no GUI to build: SwiftPM produces the executable and this copies it next to an Info.plist.
-#
-# `Resources/Info.plist` is the source of every key including the bundle identifier, which is why
-# `codesign` is not told one — it reads `CFBundleIdentifier` from the plist it just copied, so the
-# identity is stated once. The version is stamped into the bundle's *copy*, never the source.
-#
-# Signed with the self-signed `bario` certificate when it's in the login keychain, so TCC grants
-# survive a rebuild (ad hoc, the fallback, loses them every time). CI signs releases with the same
-# certificate from the `production` environment's secrets. Its p12 is backed up outside the repo; a
-# new certificate means every user grants again. A real identity also turns on the hardened runtime.
-#
-# The bundle is `Bario.app` while the executable inside it stays `bario`: the file name is what Finder
-# and the Homebrew cask show, the executable is what a script calls. It is built into $(DIST), the one
-# directory the release workflow reads from.
+# Assembled by hand rather than by Xcode because there is no GUI to build. `Resources/Info.plist` is
+# the source of every key including the bundle identifier, which is why `codesign` is not told one:
+# it reads `CFBundleIdentifier` from the plist it just copied, so the identity is stated once. The
+# bundle is built into $(DIST), the one directory the release workflow reads from.
 APP_NAME := bario
 DIST     := dist
 BUNDLE   := $(DIST)/Bario.app
@@ -135,21 +110,15 @@ else
 endif
 
 # --- The app icon --------------------------------------------------------------------------------
-# `Resources/bario.icon` is the source: the glasses from `bario.svg` as two layer SVGs — the frame,
-# thickened by a stroke so Liquid Glass has an edge to catch, and the lenses filled half-white — and
-# the `icon.json` that composes them over the background. Each is its own group with translucency on,
-# so the frame frosts and the plate shows through the lenses as tinted glass. It is an Icon Composer
-# document, so it can be opened and adjusted there directly.
+# `Resources/bario.icon` is an Icon Composer document: the glasses from `bario.svg` as two layer
+# SVGs, the frame thickened by a stroke so Liquid Glass has an edge to catch and the lenses filled
+# half-white. Each is its own group with translucency on, so the frame frosts and the plate shows
+# through the lenses as tinted glass.
 #
-# macOS does not read that format itself: `actool` compiles it into an `Assets.car`, which macOS
-# reads through `CFBundleIconName`, and a `bario.icns` named by `CFBundleIconFile` for anything that
-# reads an icon file directly. actool asks for both keys even at a 26.0 deployment target.
-#
-# **`actool` lives in Xcode, not the Command Line Tools**, so a CLT-only machine cannot compile the
-# icon at all. That is not worth failing a build over — a bundle without an icon runs exactly as well,
-# and the release runners have Xcode — so this compiles the icon when it can and says so when it
-# cannot. `xcrun --find` is the probe: `/usr/bin/actool` exists either way and only errors when asked
-# to do something.
+# `actool` compiles it into an `Assets.car`, named by `CFBundleIconName`, and a `bario.icns`, named by
+# `CFBundleIconFile`; it asks for both keys even at a 26.0 deployment target. Without Xcode the bundle
+# gets no icon, which isn't worth failing a build over. `xcrun --find` is the probe: `/usr/bin/actool`
+# exists either way and only errors when asked to do something.
 #
 # The partial plist actool insists on writing names the icon, which `Resources/Info.plist` already
 # does. It goes to $(DIST) and is not copied.

@@ -1,13 +1,9 @@
 import IOSurface
 
 /// Pixels a native process draws on the GPU and bario composites with no copy at all: a pair of
-/// IOSurfaces handed over once under a name, and a `frame` naming the one just drawn.
-/// DESIGN.md §9.3.
-///
-/// A pair, because a layer shows new pixels in a surface only when its contents are set to a
-/// surface it is not already showing (measured): new pixels in the surface a
-/// layer holds never reach the screen. So a producer draws into the surface not showing, and
-/// `frame` makes it the one that is.
+/// IOSurfaces handed over once under a name, and a `frame` naming the one just drawn. A pair,
+/// because new pixels in the surface a layer already shows never reach the screen (measured),
+/// so a producer draws into the one not showing and `frame` makes it the one that is.
 @MainActor
 public final class SharedSurfaces {
     public struct Entry {

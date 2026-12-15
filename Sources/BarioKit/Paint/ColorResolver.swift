@@ -2,7 +2,7 @@ import AppKit
 
 /// Turns the cascade's symbolic colours into pixels. Kept out of the cascade so that
 /// `currentColor` can mean what it says inside a renderer's display list, and so a `system()`
-/// colour follows the appearance without re-parsing anything. DESIGN.md §7.
+/// colour follows the appearance without re-parsing anything.
 public struct ColorResolver: Sendable {
     public var dark: Bool
     public var accent: RGBA

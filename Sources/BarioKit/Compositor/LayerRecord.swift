@@ -1,8 +1,7 @@
 import QuartzCore
 
-/// A layer's identity from one scene to the next. The same identity in the next
-/// scene is the same layer, updated in place, so neither a re-render nor a transition throws
-/// pixels away.
+/// A layer's identity from one scene to the next: the same identity in the next scene is the
+/// same layer, updated in place.
 public enum LayerID: Hashable, Sendable, CustomStringConvertible {
     /// An item, by its name. Names are unique among the items a config names; spacers, which
     /// are named by position, are told apart by occurrence.
@@ -31,7 +30,6 @@ public enum LayerID: Hashable, Sendable, CustomStringConvertible {
     }
 }
 
-/// The layers kept for one item.
 @MainActor
 final class ItemRecord {
     let layer: CALayer
@@ -86,9 +84,6 @@ struct LayerFactory {
     }
 }
 
-/// Every compositor layer's delegate: no implicit animations, ever. A commit's transaction
-/// disables them too, but a layer that slides where it should snap is a bug nothing else
-/// notices, so both.
 final class InertLayerDelegate: NSObject, CALayerDelegate {
     nonisolated(unsafe) static let shared = InertLayerDelegate()
 

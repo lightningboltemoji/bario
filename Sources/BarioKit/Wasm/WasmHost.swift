@@ -2,7 +2,6 @@ import Foundation
 
 /// The host imports, in namespace `bario`. Built once and shared by modules and renderers, so
 /// a module compiled with a PDK links either way and the two tiers really are the same API.
-/// DESIGN.md §5, §9.2.
 enum WasmHost {
     static func imports(store: StateStore, item: String, permissions: WasmPermissions,
                         pending: PendingBytes, control: WasmModule.Control,

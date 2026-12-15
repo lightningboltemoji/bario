@@ -2,9 +2,7 @@ import Foundation
 
 // Oklab and OKLCH, the perceptual space every colour function and the wallpaper palette work
 // in. Oklab is Björn Ottosson's, who put it in the public domain ("feel free to use it any way
-// you please"); the matrices below are his published ones. Colours come in and go out as sRGB,
-// as every other colour in bario does: whatever lands outside sRGB is brought back in by
-// lowering its chroma at the same lightness and hue.
+// you please"); the matrices below are his published ones.
 
 /// A colour in Oklab: lightness from 0 to 1, then green to red and blue to yellow, each about
 /// ±0.4 for what a display can show. Named as CSS names the channels.
@@ -90,7 +88,6 @@ public struct OKLCH: Sendable, Hashable {
         return Oklab(l: l, a: c * cos(radians), b: c * sin(radians))
     }
 
-    /// Whether sRGB holds this colour as it is.
     public var inSRGB: Bool { OKLCH.fits(lab.linear) }
 
     /// The colour in sRGB. Lightness is clamped to 0…1; inside that, chroma comes down,
@@ -182,9 +179,7 @@ public enum WCAG {
 extension OKLCH {
     /// This colour if it contrasts with `background` by `ratio`; otherwise the nearest colour of
     /// the same chroma and hue towards white (`lighter`) or black that does, or that extreme
-    /// itself when even it falls short. The solver behind `on()` and a scheme's `on-` roles
-    ///: it starts where it is told and moves only as far as the ratio needs,
-    /// so a pair that already reads keeps the crispness it started with.
+    /// itself when even it falls short.
     public func readable(against background: RGBA, ratio: Double, lighter: Bool) -> RGBA {
         let start = rgba()
         guard WCAG.ratio(start, background) < ratio else { return start }
@@ -203,11 +198,8 @@ extension OKLCH {
         return OKLCH(l: enough, c: c, h: h).rgba()
     }
 
-    /// `on(<colour>, <ratio>)`: a readable partner for any colour. It keeps the colour's hue
-    /// and half its chroma, on whichever side black or white contrasts more, starting crisp at
-    /// L 0.97 or 0.25 and moving further only when short of the ratio. 4.5:1 is always within
-    /// reach; nothing much above 4.58:1 is against a colour of middle luminance, and there it
-    /// comes as close as it can.
+    /// `on(<colour>, <ratio>)`. Against a colour of middle luminance nothing much above 4.58:1
+    /// is within reach, so 4.5:1 always is, and a higher ratio comes as close as it can.
     public static func on(_ background: RGBA, ratio: Double = 4.5) -> RGBA {
         let opaque = RGBA(r: background.r, g: background.g, b: background.b)
         let base = OKLCH(opaque)

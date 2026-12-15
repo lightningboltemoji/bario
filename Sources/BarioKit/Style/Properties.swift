@@ -1,16 +1,12 @@
 import Foundation
 
-// The typed value vocabulary, and the parsers that turn components into it. One parser per
-// property, so `padding: 2pt 9pt` becomes edge insets and `background: backdrop blur(20pt)`
-// becomes an enum case. DESIGN.md §7.
+// The typed value vocabulary, and the parsers that turn components into it, one per property.
 
 // MARK: - Colour
 
-/// Colours stay symbolic until paint: `currentColor` inside a renderer's display list has to
-/// resolve against the style it is drawn with, and a pure cascade is a testable cascade.
 public indirect enum Color: Sendable, Hashable {
     case rgba(RGBA)
-    /// Two colours mid-transition. Both are resolved at paint time and then blended, so a
+    /// Two colours mid-transition. Both are resolved at commit and then blended, so a
     /// `system()` colour animates as correctly as a literal one.
     case mix(Color, Color, Double)
     /// Any `NSColor` class property, e.g. `system(labelColor)`.
@@ -31,7 +27,6 @@ public indirect enum Color: Sendable, Hashable {
 
     public static let clear = Color.rgba(RGBA(r: 0, g: 0, b: 0, a: 0))
 
-    /// Whether `currentColor` is in it anywhere.
     var mentionsCurrent: Bool {
         switch self {
         case .current: return true
@@ -88,8 +83,7 @@ public enum Overflow: String, Sendable, Hashable, CaseIterable {
     public var clips: Bool { self != .visible }
 }
 
-/// DESIGN.md §13: an invisible bar with bare text needs contrast handling. `auto` asks the
-/// painter to sample the backdrop under the item and pick light or dark.
+/// `auto` picks light or dark from the backdrop under the item.
 public enum Contrast: String, Sendable, Hashable, CaseIterable {
     case none, auto, light, dark
 }
@@ -152,7 +146,7 @@ public struct CornerShapes: Sendable, Hashable {
         self.init(topLeft: c.topLeft, topRight: c.topRight, bottomRight: c.bottomRight, bottomLeft: c.bottomLeft)
     }
 
-    /// The shapes that are not circular arcs on the corners that have a radius to show them.
+    /// Whether every corner with a radius to show its shape is a circular arc.
     func isRound(on corners: Corners) -> Bool {
         (corners.topLeft <= 0 || topLeft == 1) && (corners.topRight <= 0 || topRight == 1)
             && (corners.bottomRight <= 0 || bottomRight == 1) && (corners.bottomLeft <= 0 || bottomLeft == 1)
@@ -182,7 +176,7 @@ public enum Background: Sendable, Hashable {
     case none
     case color(Color)
     case gradient(Gradient)
-    /// The probe's photograph. DESIGN.md §7.
+    /// The cover's photograph of the desktop.
     case backdrop(Backdrop)
     /// The system's Liquid Glass.
     case glass(Glass)
@@ -248,11 +242,9 @@ public enum Easing: Sendable, Hashable {
     }
 }
 
-/// `transform: translate(4pt, -2pt) rotate(45deg) scale(1.2)`. Kept as its parts rather than a
-/// matrix, because the parts are what eases: a matrix halfway through a full turn is no turn at
-/// all. The parts apply in one order whatever order they are written in: scale, then rotateY,
-/// rotateX and rotate, then perspective, then translate, all about the centre of the box.
-/// DESIGN.md §7, §9.
+/// Kept as its parts rather than a matrix, because the parts are what eases. They apply in one
+/// order whatever order they are written in: scale, then rotateY, rotateX and rotate, then
+/// perspective, then translate, all about the centre of the box.
 public struct Transform: Sendable, Hashable {
     /// Points; y runs down, as in CSS.
     public var translateX: Double = 0
@@ -299,8 +291,6 @@ public struct Keyframe: Sendable, Hashable {
     }
 }
 
-/// `animation: spin 1s linear infinite`: motion that loops, over `transform` and `opacity`
-/// only, so the compositor can run it with no frames from bario. DESIGN.md §7, §9.
 public struct Animation: Sendable, Hashable {
     public var name: String
     public var duration: Double
@@ -383,7 +373,6 @@ public enum StyleProperty: String, Sendable, CaseIterable {
     case transition
     case animation
 
-    /// Properties that pass down to children, as in CSS.
     public var isInherited: Bool {
         switch self {
         case .color, .font, .fontFamily, .fontSize, .fontWeight, .letterSpacing, .textTransform,

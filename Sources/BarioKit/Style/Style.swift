@@ -1,7 +1,7 @@
 import Foundation
 
-/// Every node in the scene resolves to exactly one of these. Colours and fonts stay
-/// symbolic; the painter resolves them against the current appearance.
+/// Every node in the scene resolves to exactly one of these. Colours and fonts stay symbolic
+/// until commit.
 public struct Style: Sendable, Hashable {
     // box
     public var padding: Insets = .zero
@@ -82,8 +82,7 @@ public struct Style: Sendable, Hashable {
         transitions.last { $0.applies(to: property) }
     }
 
-    /// The transition this box names for moving and resizing. Only by name: `all` covers
-    /// properties, and a rule that eases every colour should not change how the bar shuffles.
+    /// The transition this box names for moving and resizing, which `all` doesn't cover.
     public var layoutTransition: Transition? {
         transitions.last { $0.property == "layout" }
     }
@@ -214,7 +213,6 @@ extension Style {
         }
     }
 
-    /// Whether two styles disagree about one property.
     public func differs(in property: StyleProperty, from other: Style) -> Bool {
         switch property {
         case .padding: return padding != other.padding
@@ -241,7 +239,6 @@ extension Style {
         }
     }
 
-    /// Copy one property's value from another style.
     public mutating func take(_ property: StyleProperty, from other: Style) {
         switch property {
         case .padding: padding = other.padding
@@ -325,8 +322,8 @@ func lerp(_ a: CornerShapes, _ b: CornerShapes, _ t: Double) -> CornerShapes {
 }
 
 extension Color {
-    /// Symbolic colours cannot be blended here, so the blend itself is symbolic too and the
-    /// painter resolves both ends before mixing.
+    /// Symbolic colours cannot be blended here, so the blend itself is symbolic too and
+    /// ColorResolver resolves both ends before mixing.
     public static func blend(_ a: Color, _ b: Color, _ t: Double) -> Color {
         if t <= 0 { return a }
         if t >= 1 || a == b { return b }
@@ -351,8 +348,8 @@ extension Background {
             return .color(Color.blend(x, .clear, t))
         case (.backdrop, .backdrop):
             // Every distinct blur and saturation is a Core Image pass and a cached image, so an
-            // eased one would fill the cache a frame at a time. They snap at the midpoint
-            //, as backgrounds of different kinds do.
+            // eased one would fill the cache a frame at a time. They snap at the midpoint, as
+            // backgrounds of different kinds do.
             return t < 0.5 ? a : b
         case (.gradient(let x), .gradient(let y)) where x.stops.count == y.stops.count:
             var out = y

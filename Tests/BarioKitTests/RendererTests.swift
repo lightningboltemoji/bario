@@ -78,7 +78,7 @@ struct RendererTests {
         // -90 is the top; a full turn is 360.
         #expect(try endAngle(0.25) == 0)
         #expect(try endAngle(0.5) == 90)
-        #expect(try endAngle(0.7) == 162)      // the design document's own example
+        #expect(try endAngle(0.7) == 162)
         #expect(try endAngle(1) == 270)
 
         // Nothing to draw at zero: just the track.
@@ -215,7 +215,6 @@ struct RasterTests {
                                  width: 8, height: 8)
         #expect(inline?.width == 8)
 
-        // The second look is cached, and returns the same object.
         #expect(cache.image(for: .object(["path": .string(url.path)]), width: 8, height: 8) === fromFile)
         cache.clear()
     }

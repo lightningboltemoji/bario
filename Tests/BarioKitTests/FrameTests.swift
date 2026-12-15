@@ -2,10 +2,7 @@ import AppKit
 import Testing
 @testable import BarioKit
 
-/// The frame loop, tested headlessly against the rules in DESIGN.md §10 rather than against
-/// particular symptoms: a clock the test moves, a scheduler that runs a frame only when the
-/// test says the turn has ended or the display has refreshed, and surfaces that record what
-/// they were given.
+/// Tested against the frame loop's rules rather than against particular symptoms.
 @Suite("Frame loop")
 @MainActor
 struct FrameLoopTests {
@@ -435,7 +432,7 @@ struct FrameLoopTests {
         h.loop.pointerMoved(to: CGPoint(x: 200, y: 400))
         #expect(h.scheduler.pending == nil, "far from every bar")
 
-        // Onto "a" on the left bar: the hole eases open there, and nothing hovers.
+        // Onto "a" on the left bar.
         h.loop.pointerMoved(to: CGPoint(x: 5, y: 888))
         #expect(h.scheduler.pending == .turn)
         h.scheduler.run()
@@ -825,7 +822,6 @@ struct FrameLoopTests {
 
 // MARK: - The harness
 
-/// A clock the tests move by hand.
 final class TestClock: @unchecked Sendable {
     var now: CFTimeInterval = 1000
 }
@@ -865,7 +861,7 @@ final class ManualScheduler: FrameScheduler {
         return true
     }
 
-    /// Move the clock, firing the timers that come due.
+    /// Fires the timers that come due.
     func advance(by seconds: Double) {
         clock.now += seconds
         let due = timers.filter { $0.due <= clock.now }

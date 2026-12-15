@@ -1,9 +1,8 @@
 import AppKit
 import CoreText
 
-/// Paints a display list into the node's frame. Theming reaches it: every colour is a CSS
-/// colour string resolved against that node's own style, so `currentColor` and `var(--x)`
-/// mean what they say inside a drawing bario never wrote. DESIGN.md §9.
+/// Paints a display list into the node's frame. Every colour is a CSS colour string resolved
+/// against that node's own style.
 public struct CanvasPainter {
     public var style: Style
     public var resolver: ColorResolver
@@ -16,7 +15,7 @@ public struct CanvasPainter {
     public func paint(_ list: DisplayList, in frame: CGRect, ctx: CGContext) {
         ctx.saveGState()
         defer { ctx.restoreGState() }
-        // The display list's origin is the node's top left with y running down; the painter
+        // The display list's origin is the node's top left with y running down; the context
         // draws with y running up. Flip once here, and counter-flip the text matrix below.
         ctx.translateBy(x: frame.minX, y: frame.maxY)
         ctx.scaleBy(x: 1, y: -1)

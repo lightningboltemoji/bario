@@ -1,8 +1,6 @@
 import Foundation
 
-// The CSS subset: a tokenizer, a generic value AST, and a stylesheet parser. Not a browser
-// engine — a fixed property list and a fixed selector grammar, where anything outside the
-// grammar is an error with a line number. See .agents/knowledge/03-style-engine.md.
+// The CSS subset: a tokenizer, a generic value AST and a stylesheet parser.
 
 public struct CSSPosition: Sendable, Hashable, CustomStringConvertible {
     public var line: Int
@@ -37,15 +35,14 @@ public struct CSSError: Error, CustomStringConvertible {
 
 // MARK: - The generic value AST
 
-/// One piece of a declaration's value, before any property-specific parser sees it. Keeping
-/// this layer is what makes `var()` substitution possible.
+/// One piece of a declaration's value, before any property-specific parser sees it.
 public indirect enum CSSComponent: Sendable, Hashable {
     case number(Double, unit: String?)
     case ident(String)
     case string(String)
     case hash(String)
-    /// `rgba(0, 0, 0, 0.3)`, `var(--fg, red)`, `blur(20pt)`. Arguments are split on commas.
-    /// A bare `( … )`, which `calc()` groups with, is a function with no name.
+    /// Arguments are split on commas. A bare `( … )`, which `calc()` groups with, is a function
+    /// with no name.
     case function(String, [[CSSComponent]])
     case comma
     case slash
@@ -89,7 +86,6 @@ public indirect enum CSSComponent: Sendable, Hashable {
 extension Array where Element == CSSComponent {
     public var text: String { map(\.text).joined(separator: " ") }
 
-    /// Split a value on top-level commas: `transition: a 1s, b 2s`.
     public func splitOnCommas() -> [[CSSComponent]] {
         var out: [[CSSComponent]] = []
         var current: [CSSComponent] = []
@@ -105,11 +101,8 @@ extension Array where Element == CSSComponent {
         return out
     }
 
-    /// Whether the cascade has something to substitute here before a property parser can read
-    /// it: a `var()`, or a `wallpaper()` or `scheme()`, which become colours.
     public var needsSubstitution: Bool { mentions(CSSComponent.substituted) }
 
-    /// Whether a function of one of these names appears anywhere, however deep.
     public func mentions(_ functions: Set<String>) -> Bool {
         contains { component in
             if case .function(let name, let args) = component {
@@ -206,10 +199,9 @@ public struct Stylesheet: Sendable, Hashable {
         }
     }
 
-    /// Whether anything here is coloured from the wallpaper, so a bar's first frame has a
-    /// palette to wait for. A first frame never shows a menu, so a rule that styles
-    /// only menus and what is in them has nothing to wait for: the built-in look's menus are
-    /// coloured from the wallpaper, and a bar that is not should not wait on them.
+    /// Whether a bar's first frame has a palette to wait for. A rule that styles only menus
+    /// doesn't count, since no first frame shows a menu: otherwise every bar would wait on the
+    /// built-in look's menus, which are coloured from the wallpaper.
     public var usesWallpaper: Bool {
         rules.contains { rule in
             let menuOnly = !rule.selectors.isEmpty && rule.selectors.allSatisfy(\.isInMenu)
@@ -236,7 +228,6 @@ struct CSSParser {
     var line = 1
     var column = 1
     var order = 0
-    /// Schemes the sheet may name besides its own: those of the sheets it is layered over.
     var knownSchemes: Set<String> = []
 
     init(text: String) {
@@ -312,8 +303,6 @@ struct CSSParser {
         }
     }
 
-    /// `@keyframes spin { to { transform: rotate(360deg) } }`. Only `transform` and `opacity`
-    /// may animate this way, because the compositor runs it with no help from bario.
     mutating func keyframes(at start: CSSPosition) throws -> KeyframesRule {
         try skipTrivia()
         let name: String
@@ -415,8 +404,6 @@ struct CSSParser {
         return rule
     }
 
-    /// A scheme belongs to a bar, so its seed may be any colour a bar knows, the wallpaper's
-    /// included, but nothing a node decides: not `currentColor`, nor a custom property.
     static func schemeSeed(_ value: [CSSComponent], at position: CSSPosition) throws -> [CSSComponent] {
         guard !value.mentions(["var", "scheme"]) else {
             throw CSSError("a scheme belongs to the bar, so its seed cannot read a custom property or another "
@@ -457,8 +444,6 @@ struct CSSParser {
         }
     }
 
-    /// `@starting-style { #names { opacity: 0 } }`: the styles an item that has just appeared
-    /// starts from, as in CSS.
     mutating func startingStyle(at start: CSSPosition) throws -> [StyleRule] {
         try skipTrivia()
         guard peek() == "{" else { throw CSSError("expected { after @starting-style", at: position) }

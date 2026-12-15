@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// A menu laid out: a scene whose bounds are its window, holding one item, the
-/// panel, whose content is the menu's tree; and where on screen the window goes.
+/// A menu laid out: a scene whose bounds are its window, holding one item, the panel, whose
+/// content is the menu's tree; and where on screen the window goes.
 public struct MenuScene: Sendable {
     public var scene: Scene
     /// The window, in screen coordinates.
@@ -49,10 +49,10 @@ extension BarLayout {
         return finish(styled, node: node, item: item, display: display, scroll: scroll, reveal: reveal)
     }
 
-    /// Lay a submenu out beside the row it hangs from. `parent` is the
-    /// parent's panel and `row` the row, in screen coordinates; `top` is the bottom of the bar,
-    /// which no menu goes above. Its first row is level with `row`; it sits right of the parent,
-    /// or left when the display has no room there; the gap is its `margin-left`.
+    /// Lay a submenu out beside the row it hangs from. `parent` is the parent's panel and `row`
+    /// the row, in screen coordinates; `top` is the bottom of the bar, which no menu goes above.
+    /// Its first row is level with `row`; it sits right of the parent, or left when the display
+    /// has no room there; the gap is its `margin-left`.
     public func layout(submenu styled: StyledMenu, beside parent: CGRect, row: CGRect, top: CGFloat,
                        on display: DisplayInfo, scroll: CGFloat = 0, reveal: [Int]? = nil) -> MenuScene {
         let style = styled.style

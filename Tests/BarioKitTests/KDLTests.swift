@@ -58,7 +58,7 @@ struct KDLTests {
         #expect(got[10] == .null)
         #expect(got[11].doubleValue == .infinity)
         #expect(got[12].doubleValue?.isNaN == true)
-        // The documented deviation: bare keywords keep their KDL 1.0 meaning.
+        // The one deviation from KDL 2.0: bare keywords keep their KDL 1.0 meaning.
         #expect(got[13] == .bool(true))
         #expect(got[14] == .bool(false))
         #expect(got[15] == .null)

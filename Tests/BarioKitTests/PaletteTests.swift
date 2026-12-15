@@ -46,8 +46,6 @@ struct PaletteTests {
         }
     }
 
-    // MARK: The prototype's cases
-
     @Test("a solid colour is one cluster, the seed is its hue, and the slots it does not fit are made up")
     func solid() {
         // So light that no slot's range reaches it, with colour enough for a seed.
@@ -196,8 +194,6 @@ struct PaletteTests {
         let clear = image(orange: 30, blue: 90)
         #expect(vibrant(Palette.extract(clear, previous: before)) == blue, "not a near-tie, so it moves")
     }
-
-    // MARK: Beyond the prototype's
 
     @Test("a Display P3 image is measured beyond sRGB, and shown inside it")
     func displayP3() {

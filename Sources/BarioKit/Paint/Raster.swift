@@ -1,9 +1,8 @@
 import AppKit
 import CBarioShim
 
-/// Finished pixels from a module: the expensive escape hatch, and opt-in for that reason.
-/// DESIGN.md §9.3. The host says the size in points; the module returns premultiplied BGRA,
-/// or names an image bario can decode.
+/// Finished pixels from a module, the raster of spec/content.md: the expensive escape hatch,
+/// and opt-in for that reason.
 public final class RasterCache: @unchecked Sendable {
     private let lock = NSLock()
     private var cache: [String: CGImage] = [:]

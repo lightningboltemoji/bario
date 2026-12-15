@@ -4,26 +4,24 @@ import AppKit
 /// hosts the bar's layer tree; the bar's compositor owns it.
 @MainActor
 public protocol BarSurface: AnyObject {
-    /// The bar's rectangle in screen coordinates, which the pointer and the hole are measured
-    /// against.
+    /// In screen coordinates, which the pointer and the hole are measured against.
     var frame: CGRect { get }
     /// The layer the compositor hangs the bar's tree from.
     var hostLayer: CALayer { get }
     /// What was committed last, which is what hit testing reads.
     func presented(_ presentation: Presentation)
-    /// Put the bar on screen or take it off. Only a frame calls this.
+    /// Only a frame calls this.
     func setVisible(_ visible: Bool)
     /// Whether pointer events land on the bar or fall through to the real menu bar.
     func setTakesPointer(_ takes: Bool)
 }
 
 /// One bar's part of the pipeline: what it is laid out on, what each stage last produced for
-/// it, and whether it has earned a place on screen. DESIGN.md §10.
+/// it, and whether it has earned a place on screen.
 @MainActor
 public final class Bar {
     public let id: CGDirectDisplayID
     public let surface: any BarSurface
-    /// The bar's layer tree, and the commit stage that keeps it up to date.
     public let compositor: Compositor
     /// The photograph behind the bar. A new one invalidates commit.
     public let backdrop = BackdropImage()
@@ -37,7 +35,6 @@ public final class Bar {
     /// Whether a palette has been looked for, found or not: what a first frame coloured from
     /// the wallpaper waits for.
     var paletteLooked = false
-    /// The schemes made for this bar's last styling, by what they were made from.
     private(set) var schemeCache: [Scheme.Key: Scheme] = [:]
 
     public internal(set) var display: DisplayInfo
@@ -71,8 +68,8 @@ public final class Bar {
     /// On screen and staying there. A bar on its way off, easing to its `:leaving` style, takes
     /// no pointer and opens no hole, as a leaving item takes no clicks.
     public var isShowing: Bool { isVisible && !animator.isLeaving }
-    /// Option is held with the pointer over this bar: it takes clicks, its items hover, and
-    /// its hole is closed. The rest of the time it ignores the pointer, but for the hole.
+    /// The bar is shut with the pointer over it: it takes clicks, its items hover, and its hole
+    /// is closed. The rest of the time it ignores the pointer, but for the hole.
     public internal(set) var isInteractive = false
     var deadlinePassed = false
 
@@ -102,9 +99,6 @@ public final class Bar {
     /// Whether the bar splits around a real notch on its display.
     var notched: Bool { config?.avoidsNotch(on: display) ?? false }
 
-    /// The modes the bar wears: every bar's, `fullscreen` while it is over a full screen app,
-    /// and `notched` while it splits around a real notch. Those two differ from display to
-    /// display.
     func modes(_ modes: Set<String>) -> Set<String> {
         var modes = modes
         if fullscreen { modes.insert("fullscreen") }

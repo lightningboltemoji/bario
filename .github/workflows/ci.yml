@@ -1,4 +1,4 @@
-# Build and tast every pull request. Pushes to main are covered by `release.yml`, which runs the
+# Build and test every pull request. Pushes to main are covered by `release.yml`, which runs the
 # same two commands before it publishes anything — there is no point building main twice.
 name: ci
 

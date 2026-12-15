@@ -3,8 +3,6 @@
 #   push to main    →  the `tip` prerelease: a rolling build at a fixed asset name, so its download
 #                      URL never changes.
 #   push a `v*` tag →  that version, once. A human decides when; CI builds what the tag says.
-#
-# The tag is the version and nothing in the tree carries a number (IMPLEMENTATION.md §7).
 name: release
 
 on:

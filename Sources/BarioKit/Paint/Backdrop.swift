@@ -1,8 +1,8 @@
 import AppKit
 import CoreImage
 
-/// The probe's photograph, plus whatever blurred and saturated variants the stylesheet asks
-/// for. Filtering happens once per capture, never per frame. DESIGN.md §7.
+/// The cover's photograph of the desktop, plus whatever blurred and saturated variants the
+/// stylesheet asks for. Filtering happens once per capture, never per frame.
 public final class BackdropImage {
     public private(set) var image: CGImage?
     /// Counts new photographs, so a raster that shows the backdrop can key on which one.

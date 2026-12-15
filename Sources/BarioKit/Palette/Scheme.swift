@@ -13,7 +13,7 @@ public struct SchemeRule: Sendable, Hashable {
 
     /// Nil for the unnamed scheme.
     public var name: String?
-    /// Any colour but `currentColor`, since a scheme belongs to a bar and not to a node.
+    /// Any colour a bar knows: not `currentColor`, `var()` or `scheme()`.
     public var seed: [CSSComponent]
     public var harmony: Harmony
     public var chroma: Chroma
@@ -25,7 +25,7 @@ public struct SchemeRule: Sendable, Hashable {
         name: nil, seed: [.function("wallpaper", [[.ident("seed")]])], harmony: .tonal,
         chroma: .scale(1), contrast: 4.5, position: .start)
 
-    /// The descriptors, and what each takes, for error messages.
+    /// For error messages.
     static let descriptors = ["seed", "harmony", "chroma", "contrast"]
 
     /// The key a scheme is made from and cached by: the seed as this bar's environment resolves
@@ -72,9 +72,7 @@ public enum Harmony: Sendable, Hashable {
 
 /// A theme generated from one seed colour: four hues with chromas, primary at the
 /// seed's hue, secondary and tertiary where the harmony puts them, and neutral at the seed's hue
-/// with almost no chroma, each at fixed lightnesses for the appearance. Every `on-` role starts
-/// at its own lightness and moves further only if it falls short of the contrast against its
-/// partner, by the same solver as `on()`.
+/// with almost no chroma, each at fixed lightnesses for the appearance.
 public struct Scheme: Sendable, Hashable {
     public enum Role: String, Sendable, Hashable, CaseIterable {
         case primary

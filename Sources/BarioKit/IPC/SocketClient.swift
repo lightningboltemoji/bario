@@ -44,7 +44,8 @@ public final class SocketClient {
         fd = -1
     }
 
-    /// Send a request and wait for its reply. Omitting `id` means fire and forget.
+    /// Send a request and wait for its reply. Without `expectReply` the request goes with no
+    /// `id`, so the bar sends no reply and nothing is waited for.
     @discardableResult
     public func send(_ op: String, _ fields: [String: JSONValue] = [:],
                      expectReply: Bool = true, timeout: Double = 5) throws -> JSONValue? {

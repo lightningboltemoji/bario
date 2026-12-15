@@ -7,8 +7,6 @@ public enum ConfigLoader {
 
     public static let directoryNames = ["bario"]
 
-    /// `~/.config/bario/`, then `~/Library/Application Support/bario/`. `BARIO_CONFIG_DIR`
-    /// overrides both.
     public static var searchDirectories: [URL] {
         if let override = ProcessInfo.processInfo.environment["BARIO_CONFIG_DIR"] {
             return [URL(fileURLWithPath: (override as NSString).expandingTildeInPath)]
@@ -355,7 +353,7 @@ public enum ConfigLoader {
             case "on-scroll": item.actions.scroll = try action(property)
             default:
                 // Module options are the module's business, not ours: they stay in `options`
-                // and reach the module untouched. DESIGN.md §3.
+                // and reach the module untouched.
                 continue
             }
         }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// One line from a client. DESIGN.md §4.
+/// One line from a client.
 public struct SocketRequest: Sendable {
     public var id: JSONValue?
     public var op: String
@@ -69,7 +69,7 @@ public struct SocketReply: Sendable {
 
 /// A line bario sends to a subscriber.
 public struct SocketEvent: Sendable {
-    /// `state`, `click`, `scroll`, `hover`, `system`, or the name an `emit` gave it.
+    /// `state`, `click`, `right-click`, `scroll`, or the name an `emit` gave it.
     public var kind: String
     /// The topic it is matched against: `state:battery.pct`, `click:volume`, `event:refresh`.
     public var topic: String
@@ -149,7 +149,7 @@ public final class BarioService {
     /// Set by the controller; the socket's `reload` and `style` verbs end up here.
     public var onReload: (() -> Void)?
     public var onStyle: ((String) throws -> Void)?
-    /// A producer has drawn into one of a shared surface's pair (DESIGN.md §9.3).
+    /// A producer has drawn into one of a shared surface's pair.
     public var onFrame: ((String, Int?) throws -> Void)?
     /// An item's menu toggled, or with nil, whatever menu is open closed.
     public var onMenu: ((String?) throws -> Void)?

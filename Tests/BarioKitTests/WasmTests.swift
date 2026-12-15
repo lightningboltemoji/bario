@@ -5,9 +5,8 @@ import Testing
 /// Guests are written in WebAssembly text and assembled in-process, so these tests exercise
 /// real WASM with no toolchain to install.
 enum Guest {
-    /// The shared preamble: 64KB of memory, a bump allocator, and the packing helper the ABI
-    /// needs. This is the PDK's thirty lines, in WAT. WASM requires every import to precede
-    /// every other module field, so they are a separate argument.
+    /// The PDK's allocator and packing helper, in WAT. WASM requires every import to precede
+    /// every other module field, so imports are a separate argument to `build`.
     static let preamble = """
       (memory (export "memory") 1)
       (global $next (mut i32) (i32.const 1024))
@@ -46,7 +45,6 @@ enum Guest {
         ("(data (i32.const 0) \"\(escape(text))\")", text.utf8.count)
     }
 
-    /// A module that renders a fixed content tree.
     static func renderer(text: String) throws -> [UInt8] {
         let json = #"{"content":{"text":"\#(text)"}}"#
         let payload = data(json)

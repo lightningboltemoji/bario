@@ -3,7 +3,6 @@ import Foundation
 import Testing
 @testable import BarioKit
 
-/// Schemes: `@scheme`, `scheme()`, and the themes they generate.
 @Suite("Schemes")
 struct SchemeTests {
     static let seeds: [(String, RGBA)] = [
@@ -42,7 +41,7 @@ struct SchemeTests {
         return rgba
     }
 
-    // MARK: The cases it was designed against
+    // MARK: The cases it must meet
 
     @Test("every on- role meets its contrast in every harmony and appearance, whatever the seed")
     func onRolesMeetContrast() {

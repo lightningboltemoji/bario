@@ -1,16 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Bario.app — the bundle the bar runs from (.agents/knowledge/09-live-reload-and-bundle.md).
-
-  The bundle exists so Screen Recording permission attaches to a stable bundle identifier rather
-  than to whichever terminal launched the binary — grant it to a terminal and you have granted it
-  to everything that terminal ever runs. It is also the only way macOS will show the Location
-  prompt the wifi module needs for an SSID.
-
-  Opened with no arguments, as Finder, `open` and a login item all do, the executable runs the bar;
-  its menu bar item is the only GUI, and the way to quit it.
-
   The icon is compiled from `Resources/bario.icon` by `make app`: `CFBundleIconName` names it inside
   `Assets.car`, and `CFBundleIconFile` names the `.icns` actool writes beside it, for anything that
   reads an icon file directly. Both are absent when the bundle was built without Xcode, and it runs
@@ -37,16 +27,14 @@
 	<string>6.0</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
-	<!-- Placeholders. `make app` stamps both from git: the version from the tag, the build from the
-	     commit count, and `barioVersion` reads the first back at runtime. A bundle assembled outside
-	     a checkout keeps these and says, correctly, that it is no release. -->
+	<!-- Placeholders: `make app` stamps both from git. A bundle assembled outside a checkout keeps
+	     these and says, correctly, that it is no release. -->
 	<key>CFBundleShortVersionString</key>
 	<string>0.0.0</string>
 	<key>CFBundleVersion</key>
 	<string>0</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
-	<!-- An accessory app: no Dock icon and no app menu. The menu bar item is the whole GUI. -->
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHighResolutionCapable</key>

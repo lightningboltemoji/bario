@@ -1,6 +1,6 @@
-// A native process drawing a bubble with Metal, composited by bario with no copy at all
-// (DESIGN.md section 9.3). It hands a running bar a pair of IOSurfaces under a name, then each
-// frame draws a moving wave into the one not showing and says so with `frame`.
+// A native process drawing a bubble with Metal, composited by bario with no copy at all. It
+// hands a running bar a pair of IOSurfaces under a name, then each frame draws a moving wave
+// into the one not showing and says so with `frame`.
 //
 //   item "wave" module="data" {
 //     content {

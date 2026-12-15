@@ -31,8 +31,7 @@ struct FormatRenderer: Sendable {
     }
 }
 
-/// The frontmost application, which is exactly what the cover hides first. Its menu is the
-/// app's menu bar, read through Accessibility each time it renders.
+/// The frontmost application, which is exactly what the cover hides first.
 public actor FrontAppModule: Module {
     private let context: ModuleContext
     private let renderer: FormatRenderer
@@ -174,8 +173,6 @@ public actor BatteryModule: Module {
         PollResult(patch: BatteryModule.read(), nextIn: nil)
     }
 
-    /// The menu bario shows for the battery when the config has none. Copy it into an item's
-    /// `menu { … }` to change it.
     public static let defaultMenuKDL = """
     row class="title" { text "Battery"; spacer; text "{pct}%" class="value" }
     row { text "Power source"; spacer; text "{source}" class="value" }
@@ -203,7 +200,6 @@ public actor BatteryModule: Module {
         return RenderResult(content: try renderer.render(state), classes: classes, tooltip: tooltip)
     }
 
-    /// Reads IOKit and flattens it to the state shape. Pure enough to be worth separating.
     static func read() -> JSONValue {
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef],
@@ -259,7 +255,7 @@ public actor VolumeModule: Module {
     private let speakers: [String]
     /// The `CallbackBox` every listener is registered with, nil once stopped. Listeners are
     /// registered as a proc and this pointer rather than as a block: CoreAudio never matches a
-    /// Swift block on removal, so a removed block kept firing and every re-registration added
+    /// Swift block on removal, so a removed block keeps firing and every re-registration adds
     /// one more. The box is never released, so a callback already under way when `stop`
     /// removes it still has something to call.
     private var listener: UnsafeMutableRawPointer?
@@ -320,9 +316,6 @@ public actor VolumeModule: Module {
         PollResult(patch: VolumeModule.read(speakers: speakers), nextIn: nil)
     }
 
-    /// The menu bario shows for volume when the config has none: the level as a slider, and
-    /// every output and input, the chosen one checked. Copy it into an item's `menu { … }` to
-    /// change it.
     public static let defaultMenuKDL = """
     row class="title" { text "Sound"; spacer; text "{device}" class="value" }
     row { icon "{level-icon}" class="glyph"; slider value="{fraction}" on-change="set-level" }
@@ -362,8 +355,6 @@ public actor VolumeModule: Module {
                             tooltip: state.value("device")?.stringValue)
     }
 
-    /// `on-scroll="adjust"` and `on-click="toggle-mute"` from DESIGN.md §8. Neither is a
-    /// special case in the config layer: an action bario does not recognise arrives here.
     public func onEvent(_ event: ModuleEvent) async -> JSONValue? {
         switch event.name {
         case "toggle-mute", "mute":

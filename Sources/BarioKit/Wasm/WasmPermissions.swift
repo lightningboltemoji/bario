@@ -1,7 +1,7 @@
 import Foundation
 
 /// What a module's config granted it. A module that asks for nothing can do nothing but
-/// compute, which is the point. DESIGN.md §5.
+/// compute, which is the point.
 public struct WasmPermissions: Sendable, Equatable {
     public var net = false
     public var exec = false

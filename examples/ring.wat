@@ -1,4 +1,4 @@
-;; The worked example from DESIGN.md section 9.2: a renderer module that registers a node type.
+;; A renderer module that registers a node type.
 ;;
 ;;   renderer "ring" path="~/.config/bario/renderers/ring.wat"
 ;;

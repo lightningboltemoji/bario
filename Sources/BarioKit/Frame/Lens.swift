@@ -1,9 +1,9 @@
 import QuartzCore
 
-/// The present stage for the hole (DESIGN.md §8, §10). The pointer says where the hole is and
-/// how open it should be. Three things ease over time, and how far each has got is sampled at
-/// the frame's timestamp like any other transition: the hole opening, the click reveal, and the
-/// hole closing while Option is held.
+/// The present stage for the hole. The pointer says where the hole is and how open it should
+/// be. Three things ease over time, and how far each has got is sampled at the frame's
+/// timestamp like any other transition: the hole opening, the click reveal, and the hole
+/// closing while the bar is shut.
 public struct Lens {
     /// Below this, a fade is as good as finished.
     static let settled = 0.003
@@ -28,8 +28,8 @@ public struct Lens {
 
     /// The hole and the reveal for a bar at `frame`, with the pointer where it is at `now`.
     /// `latched` is the click reveal: once the bar has been clicked, everything is uncovered
-    /// until the pointer leaves, so the menu you clicked is usable. `closed` is Option being
-    /// held, which is when the bar takes clicks instead of cutting a hole for them.
+    /// until the pointer leaves, so the menu you clicked is usable. `closed` is the bar being
+    /// shut, when it takes clicks instead of cutting a hole for them.
     public mutating func present(pointer: CGPoint?, frame: CGRect, config: HoleConfig,
                                  latched: Bool, closed isClosed: Bool,
                                  at now: CFTimeInterval) -> (hole: Hole, reveal: Double) {
@@ -66,8 +66,7 @@ public struct Lens {
     }
 }
 
-/// An exponential ease toward a target, which is what the probe's reveal always felt like,
-/// written as a function of time instead of a step per tick.
+/// An exponential ease toward a target, as a function of time rather than a step per tick.
 struct Ease {
     /// The time constant: it covers 95% of the way in three of these.
     static let time = 0.06
@@ -84,7 +83,6 @@ struct Ease {
         start = now
     }
 
-    /// Be there already.
     mutating func jump(to target: Double) {
         from = target
         self.target = target

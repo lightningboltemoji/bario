@@ -12,10 +12,8 @@ import Foundation
 /// }
 /// ```
 ///
-/// A string that is exactly one slot with no spec is replaced by the value itself, so a graph
-/// gets its array and a meter its number, and a missing one is empty text; any other string
-/// renders as a format does. The filled tree goes through the same decoder a pushed tree does,
-/// so a template works for every node kind, a renderer's included.
+/// A string that is exactly one slot with no spec is replaced by the value itself, or by empty
+/// text when there is none.
 ///
 /// Among a container's children, `each "outputs" { … }` repeats what is inside it for every
 /// element of the list at that path, reading slots from the element first, and `if "ssid" { … }`

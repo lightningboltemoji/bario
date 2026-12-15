@@ -1,8 +1,8 @@
 import Foundation
 
-/// The display's backlight and the keyboard's, for sliders in a menu. Polled, as
-/// nothing announces the brightness keys or the ambient light sensor changing either; a change
-/// bario makes is read back at once.
+/// The display's backlight and the keyboard's, for sliders in a menu. Polled, as nothing
+/// announces the brightness keys or the ambient light sensor changing; a change bario makes is
+/// read back at once.
 ///
 /// State: `display` and `keyboard` (0…1, or null where there is none), `display-pct` and
 /// `keyboard-pct`, and `has-display` and `has-keyboard`. Verbs: `set-display` and
@@ -18,8 +18,6 @@ public actor BrightnessModule: Module {
         if case .seconds(let seconds)? = context.interval { interval = seconds } else { interval = 2 }
     }
 
-    /// The menu bario shows for brightness when the config has none. Copy it into an item's
-    /// `menu { … }` to change it.
     public static let defaultMenuKDL = """
     if "has-display" {
       row class="header" { text "Display" }

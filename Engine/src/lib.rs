@@ -3,9 +3,6 @@
 //! one instance per item or renderer. The host imports are bario's own, defined in Swift (`WasmHost`):
 //! this crate only carries their calls across, so the ABI is written down in one place.
 //!
-//! Every call into an instance runs against that instance's deadline, and past it the guest is
-//! interrupted where it stands (`.agents/knowledge/23-wasmtime.md`).
-//!
 //! # Safety
 //!
 //! Every `bw_` function takes what `WasmtimeEngine` gives it: handles this crate made and has not freed,
@@ -117,7 +114,6 @@ pub struct BwInstance {
     memory: Option<Memory>,
 }
 
-/// A host import as Swift declares it: a name in `bario`, and its parameter and result types.
 #[repr(C)]
 pub struct BwImport {
     name: *const c_char,
@@ -223,7 +219,6 @@ unsafe fn put_bytes(out: *mut *mut u8, out_len: *mut usize, bytes: Vec<u8>) {
     }
 }
 
-/// Reports a result as bario's status codes: anything that fails is `BW_ERROR`, with its reason.
 unsafe fn report(result: Result<()>, err: *mut *mut c_char) -> i32 {
     match result {
         Ok(()) => BW_OK,
@@ -235,8 +230,7 @@ unsafe fn report(result: Result<()>, err: *mut *mut c_char) -> i32 {
 }
 
 /// One line, for a log: wasmtime renders a trap with its backtrace on lines of their own, and the frames
-/// name functions by index or by mangled name, which says little to anyone reading a bar's log. The
-/// cause is what WasmKit used to say.
+/// name functions by index or by mangled name, which says little to anyone reading a bar's log.
 fn describe(error: &wasmtime::Error) -> String {
     if error.downcast_ref::<WasmBacktrace>().is_none() {
         return format!("{error:#}");
@@ -248,7 +242,6 @@ fn describe(error: &wasmtime::Error) -> String {
     cause.strip_prefix("wasm trap: ").unwrap_or(&cause).to_string()
 }
 
-/// WebAssembly text to a binary, with an error that says where: `line:column: message`.
 fn assemble(text: &str) -> Result<Vec<u8>> {
     let located = |error: wast::Error| {
         let (line, column) = error.span().linecol_in(text);

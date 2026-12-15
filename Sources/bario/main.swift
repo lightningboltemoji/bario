@@ -16,8 +16,6 @@ if arguments.first == "--version" {
 let startedByLaunchd = getppid() == 1
 if startedByLaunchd { LoginShell.adopt() }
 
-// No arguments from launchd is a request to run the bar. The same empty command line typed in a
-// terminal is a request for help.
 let launchedAsApp = arguments.isEmpty && startedByLaunchd
 
 if !launchedAsApp && (arguments.isEmpty || arguments.first == "-h" || arguments.first == "--help") {
@@ -27,7 +25,6 @@ if !launchedAsApp && (arguments.isEmpty || arguments.first == "-h" || arguments.
     exit(0)
 }
 
-// One binary, two jobs: `--run` is the daemon, a verb is a client of it.
 if let first = arguments.first, CLI.isVerb(first) {
     exit(CLI.run(arguments))
 }

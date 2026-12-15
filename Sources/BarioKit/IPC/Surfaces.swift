@@ -3,7 +3,7 @@ import Foundation
 import CoreVideo
 import IOSurface
 
-/// Where native processes hand bario their surfaces (DESIGN.md §9.3): a Mach port published under
+/// Where native processes hand bario their surfaces: a Mach port published under
 /// a name in the login session. An IOSurface crosses processes only as a Mach port, and an app a
 /// user opens has no launchd-given name to listen on, so the name is published with
 /// `bootstrap_register`, the one deprecated call in this path. The rest of it — the registry,

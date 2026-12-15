@@ -24,7 +24,7 @@ public struct CommitReport: Sendable, Equatable, CustomStringConvertible {
 }
 
 /// One bar's layer tree, and commit: the last stage of a frame, which brings the tree up to
-/// date with a presentation. DESIGN.md §10.
+/// date with a presentation.
 ///
 /// ```
 /// host layer (the surface's)
@@ -48,7 +48,7 @@ public final class Compositor {
     public struct Inputs {
         public var backdrop: BackdropImage
         /// The shadows the windows behind the bar cast into it, which fall on the backdrop
-        /// before anything of the bar's own sits on top. DESIGN.md §7.
+        /// before anything of the bar's own sits on top.
         public var shadows: ShadowField
         /// Colours for the current appearance and accent.
         public var resolver: ColorResolver
@@ -57,7 +57,7 @@ public final class Compositor {
         /// When an animation this commit adds begins, in media time. Nil on screen, where it
         /// begins when the commit gets there; a fixed time offscreen, so a shot is repeatable.
         public var animationTime: CFTimeInterval?
-        /// Node types registered by renderer modules, which draw here (DESIGN.md §9.2).
+        /// Node types registered by renderer modules, which draw here.
         public var renderers: RendererHost?
         /// Where a renderer's raster descriptor becomes pixels.
         public var rasters: RasterCache
@@ -129,8 +129,8 @@ public final class Compositor {
             apply(presentation.scene, isMoving: presentation.isMoving, inputs: inputs, report: &report)
             hasScene = true
         }
-        // The bar's own opacity is how it comes and goes (DESIGN.md §7), and the reveal is
-        // how it gets out of the way of a menu; either can be part way at once.
+        // The bar's own opacity is how it comes and goes, and the reveal is how it gets out
+        // of the way of a menu; either can be part way at once.
         root.updateOpacity(presentation.scene.style.opacity * (1 - presentation.reveal))
         if presentation.hole.isVisible {
             hole.update(presentation.hole, in: root.bounds, scale: inputs.scale)
@@ -343,7 +343,7 @@ public final class Compositor {
     }
 
     /// A renderer draws a node when what it draws from changed, or when it asked to be drawn
-    /// again (DESIGN.md §9), and its drawing is the node's for as long as neither happens.
+    /// again, and its drawing is the node's for as long as neither happens.
     private func draw(_ node: inout SceneNode, type: String, payload: JSONValue, style: Style,
                       id: LayerID, walk: Walk, report: inout CommitReport) {
         guard let renderers = walk.inputs.renderers, renderers.has(type) else {
@@ -395,7 +395,7 @@ public final class Compositor {
             layer.place(node.frame)
             if case .raster(let raster) = node.kind, let name = raster.source["surface"]?.stringValue {
                 // The surface the producer drew last is the layer's contents: nothing drawn,
-                // nothing copied (DESIGN.md §9.3).
+                // nothing copied.
                 layer.updateContents(walk.inputs.surfaces?.surface(named: name))
             } else {
                 layer.updateContents(node.raster)
@@ -464,9 +464,9 @@ public final class Compositor {
         extent.size.width += reach
         assign(layer, \.contentsScale, inputs.scale)
 
-        // A raster is drawn with its pixels on the display's, as the painter drew, or glyphs
-        // blur. Moving content keeps the pixels it has, off the grid for as long as it moves,
-        // and a scene at rest draws it again if it came to rest somewhere else on the grid.
+        // A raster is drawn with its pixels on the display's, or glyphs blur. Moving content
+        // keeps the pixels it has, off the grid for as long as it moves, and a scene at rest
+        // draws it again if it came to rest somewhere else on the grid.
         let phase = NodeRasterizer.phase(of: extent.origin, scale: inputs.scale)
         let offGrid = abs(phase.width - record.drawnPhase.width) > 0.001
             || abs(phase.height - record.drawnPhase.height) > 0.001
@@ -485,11 +485,11 @@ public final class Compositor {
                            width: record.drawnSize.width, height: record.drawnSize.height))
     }
 
-    /// A smooth graph ([20-stats-widgets.md]): a strip one step wider than the node, with the
-    /// newest value just past the right edge, inside a layer that clips to the node. When the
-    /// values change the strip is drawn again and slid one step left over as long as the last
-    /// change took, so the next sample lands exactly where the slide ends. The window server
-    /// runs the slide; bario draws once per sample, as it would for a graph that steps.
+    /// A smooth graph: a strip one step wider than the node, with the newest value just past
+    /// the right edge, inside a layer that clips to the node. When the values change the strip
+    /// is drawn again and slid one step left over as long as the last change took, so the next
+    /// sample lands exactly where the slide ends. The window server runs the slide; bario
+    /// draws once per sample, as it would for a graph that steps.
     private func applyScroller(_ node: SceneNode, graph: Graph, style: Style, colors: ColorResolver,
                                record: NodeRecord, walk: Walk, report: inout CommitReport) -> CALayer {
         let clip = record.leaf ?? factory.make()
@@ -556,7 +556,6 @@ public final class Compositor {
     }
 
     /// `contrast: auto` samples the backdrop under the item and picks light or dark text.
-    /// DESIGN.md §13: an invisible bar with bare text needs this to be readable.
     private func contrasted(_ style: Style, in frame: CGRect, walk: Walk) -> Style {
         var style = style
         switch style.contrast {

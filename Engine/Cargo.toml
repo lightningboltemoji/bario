@@ -24,7 +24,7 @@ panic = "abort"
 debug = false
 
 # Size-optimized, but the interpreter and wasmtime's runtime at -O3: "s" on the interpreter alone costs
-# Pulley about a quarter of its speed (measured in dock2).
+# Pulley about a quarter of its speed.
 [profile.bario]
 inherits = "release"
 opt-level = "s"

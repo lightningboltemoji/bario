@@ -12,7 +12,7 @@ import Foundation
 /// }
 /// ```
 ///
-/// It is the JSON content model (DESIGN.md §2) node for node, and goes through the same decoder
+/// It is the JSON content model node for node, and goes through the same decoder
 /// a pushed tree does, so the two cannot disagree. A node's name is its kind, and `id=` and
 /// `class=` belong to the node. A row's or column's child nodes are its children, beside `gap=`
 /// and `align=`. Any other kind takes its payload either as one argument (`text "73%"`,
@@ -21,7 +21,7 @@ import Foundation
 /// `source surface="wave"`). A canvas's child nodes are its ops, in order (`canvasOp()`).
 ///
 /// A tree with a slot in any of its strings (`graph values="{history}"`) is a template instead,
-/// filled from state on every render ([20-stats-widgets.md]). Its values are not known until
+/// filled from state on every render. Its values are not known until
 /// then, so what is checked here is only what can be: the format strings themselves, and
 /// every subtree that has no slot in it.
 extension KDLNode {
@@ -188,7 +188,7 @@ extension KDLNode {
     }
 
     /// One op of a canvas's display list, in order, which is what a JSON object of child nodes
-    /// cannot keep ([12-canvas-node.md]). The op's name is its key. `fill`, `stroke` and `clip`
+    /// cannot keep. The op's name is its key. `fill`, `stroke` and `clip`
     /// take their path as child nodes, a command each (`line 4 8`), and the paint as an
     /// argument and properties (`stroke "accent" width=2`); `group` takes ops. Any other op
     /// takes its value as its argument, and its other fields as properties and child nodes, as

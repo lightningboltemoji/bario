@@ -2,8 +2,6 @@ import AppKit
 import Testing
 @testable import BarioKit
 
-/// Menus, from the content model up: templates, the config, actions, style,
-/// layout, and the frame loop opening, presenting and closing them.
 @Suite("Menu content")
 struct MenuContentTests {
     func reader(_ state: JSONValue, item: String = "x") -> StateReader {

@@ -521,7 +521,6 @@ actor ReadsOtherModule: Module {
     }
 }
 
-/// A module whose `start` does not come back for a very long time.
 actor StuckStartModule: Module {
     /// Still false is the proof that nobody waited: a minute is longer than any test run. Being
     /// cancelled does not count as finishing — that is the host retiring this module, which is

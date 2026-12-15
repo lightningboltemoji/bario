@@ -3,7 +3,7 @@ import CoreWLAN
 import Foundation
 import SystemConfiguration
 
-/// CoreWLAN. The SSID needs Location Services on macOS 14+ (DESIGN.md §13), so the module is
+/// CoreWLAN. The SSID needs Location Services on macOS 14+, so the module is
 /// built to be useful without it: signal strength, channel and the on/off state never need
 /// permission, and `ssid-denied` lets a config explain the gap instead of showing a blank.
 public actor WifiModule: Module {
@@ -31,9 +31,6 @@ public actor WifiModule: Module {
         PollResult(patch: WifiModule.read(wantsSSID: wantsSSID), every: interval)
     }
 
-    /// The menu bario shows for Wi-Fi when the config has none: the network, how good the link
-    /// is, the addresses, and what has gone through it since the Mac started. Copy it into an
-    /// item's `menu { … }` to change it.
     public static let defaultMenuKDL = """
     row class="title" { icon "{icon}" class="glyph"; text "Wi-Fi"; spacer; text "{interface}" class="value" }
     if "!on" { row class="note" { text "Wi-Fi is off" } }

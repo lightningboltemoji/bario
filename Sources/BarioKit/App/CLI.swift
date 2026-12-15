@@ -1,6 +1,6 @@
 import AppKit
 
-/// The socket verbs as a command line, one for one. DESIGN.md §4.
+/// The socket verbs as a command line, one for one.
 public enum CLI {
     public static let verbs = ["set", "content", "emit", "get", "watch", "style", "reload", "ping", "frame",
                                "palette", "menu"]
@@ -203,7 +203,6 @@ public enum CLI {
         return lines.joined(separator: "\n")
     }
 
-    /// A JSON payload from the argument, or from stdin when it is missing.
     private static func payload(_ argument: String?, what: String) throws -> JSONValue {
         let raw = try text(argument, what: what)
         do {

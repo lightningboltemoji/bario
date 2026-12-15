@@ -1,8 +1,7 @@
 import AppKit
 
 /// What a node becomes in the layer tree. A node whose role changes (text that is now a meter,
-/// a symbol that stopped being monochrome) gets a new record rather than a reconfigured one
-///.
+/// a symbol that stopped being monochrome) gets a new record rather than a reconfigured one.
 enum LeafRole: Equatable {
     /// A row or column: its children are layers of their own.
     case container
@@ -52,9 +51,9 @@ enum Ink: Hashable {
     var color: RGBA { self == .light ? RGBA(r: 1, g: 1, b: 1) : RGBA(r: 0, g: 0, b: 0) }
 }
 
-/// A style's raster rows for one kind of leaf (DESIGN.md §10): everything in it that changes
-/// the pixels that leaf draws, resolved, and nothing else. Not opacity, not transitions, not
-/// the box, and for coverage no colour at all.
+/// A style's raster rows for one kind of leaf: everything in it that changes the pixels that
+/// leaf draws, resolved, and nothing else. Not opacity, not transitions, not the box, and for
+/// coverage no colour at all.
 struct RasterStyle: Hashable {
     var font: FontSpec?
     var letterSpacing: Double?
@@ -110,9 +109,8 @@ struct RasterStyle: Hashable {
     }
 }
 
-/// Everything a leaf's raster depends on (DESIGN.md §10). A raster is a function of its key,
-/// and a commit draws one only when its key changed: a stale pixel is an input missing from
-/// here.
+/// Everything a leaf's raster depends on. A raster is a function of its key, and a commit
+/// draws one only when its key changed: a stale pixel is an input missing from here.
 struct RasterKey: Hashable {
     /// The kind and its payload: text, a symbol's name, a graph's values, a canvas's ops.
     var kind: NodeKind

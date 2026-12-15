@@ -160,7 +160,6 @@ public final class MenuView: NSView {
     public var presentation: Presentation?
     /// A press, drag, release or scroll, at a point on screen.
     public var onMouse: (@MainActor (Mouse, CGPoint) -> Void)?
-    /// The pointer moved over the menu.
     public var onPointer: (@MainActor () -> Void)?
     /// A key that means something to a menu: `escape`, `up`, `down`, `left`, `right`, `return`.
     public var onKey: (@MainActor (String) -> Void)?

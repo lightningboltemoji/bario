@@ -2,16 +2,12 @@ import Foundation
 
 /// The environment a terminal would have given bario, for a bario that launchd started.
 ///
-/// Run from a terminal, bario inherits the shell's environment. Opened from Finder, with `open`, or
-/// at login, launchd starts it with next to none: `PATH` is `/usr/bin:/bin:/usr/sbin:/sbin`, so a
-/// command from Homebrew, cargo or anywhere else is not found. An `exec` item or a `source` that
-/// works under `bario --run` then fails under Bario.app, silently when it is a source, and an
-/// override like `BARIO_SOCK` that the CLI sees, the bar does not.
-///
-/// So a bario that launchd started asks the user's login shell for its environment, once, and takes
-/// it on before anything reads it. Every process bario starts inherits it, and so do bario's own
-/// lookups of `BARIO_CONFIG`, `BARIO_SOCK` and the rest. A new terminal window does the same thing,
-/// and editors opened from the Dock do it for the same reason.
+/// Opened from Finder, with `open`, or at login, launchd starts bario with next to none: `PATH` is
+/// `/usr/bin:/bin:/usr/sbin:/sbin`, so a command from Homebrew, cargo or anywhere else is not
+/// found, and an override like `BARIO_SOCK` that the CLI sees, the bar does not. So it asks the
+/// user's login shell for its environment, once, and takes it on before anything reads it, as a
+/// new terminal window does. Every process bario starts inherits it, and so do bario's own lookups
+/// of `BARIO_CONFIG`, `BARIO_SOCK` and the rest.
 public enum LoginShell {
     /// Take on the login shell's environment. Call before anything reads the environment or starts
     /// a thread: `setenv` is safe alongside neither.

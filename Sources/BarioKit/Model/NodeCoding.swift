@@ -1,7 +1,7 @@
 import Foundation
 
-/// The JSON shape of a content node, and the only enforcement point for it. `schema/
-/// content.json` is the published contract; this is what the running system actually checks.
+/// The JSON shape of a content node, and the only place it is enforced: `schema/content.json`
+/// is the published contract, and this is what the running system checks.
 extension Node: Codable {
     private struct Key: CodingKey {
         var stringValue: String
@@ -162,8 +162,8 @@ extension Node: Codable {
             return .raster(RasterNode(width: width, height: v["height"]?.doubleValue, source: source))
 
         default:
-            // A renderer module's node type (DESIGN.md §9.2). Whether it is *registered* is
-            // decided when the scene is built, not here.
+            // A renderer module's node type. Whether it is *registered* is decided when the
+            // scene is built, not here.
             return .custom(name, try payload())
         }
     }

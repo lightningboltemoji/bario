@@ -1,12 +1,8 @@
 import Foundation
 
-// CSS Color 4 and 5, and bario's own on(): oklab() and oklch(); rgb() and hsl() in the modern
-// and legacy syntaxes; the relative syntax, `oklch(from <colour> l c calc(h + 50))`, in all
-// four; color-mix(); contrast-color(). A function whose inputs are all known computes to
-// `.rgba` where it is parsed: at parse time for literals, and in the cascade once var() has
-// been substituted. One with an input only commit knows, `accent`, `currentColor` or
-// `system()`, stays symbolic and ColorResolver computes it, as it computes `accent`
-//.
+// CSS Color 4 and 5, and bario's own on(). A function whose inputs are all known computes to
+// `.rgba` where it is parsed; one with an input only commit knows stays symbolic for
+// ColorResolver.
 
 // MARK: - Relative colours
 

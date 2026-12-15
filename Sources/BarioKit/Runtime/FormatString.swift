@@ -1,11 +1,9 @@
 import Foundation
 
-/// The waybar affordance, and the 80% case: `format = "{icon} {pct}%"`. Compiled once,
-/// rendered against state. DESIGN.md §2.
+/// waybar's `format = "{icon} {pct}%"`, compiled once and rendered against state.
 public struct FormatString: Sendable, Hashable {
     public struct Slot: Sendable, Hashable {
         public var name: String
-        /// `%.1f`, a date pattern like `HH:mm`, or a plain number meaning "truncate to".
         public var spec: String?
     }
 
@@ -74,8 +72,6 @@ public struct FormatString: Sendable, Hashable {
 
     // MARK: - Rendering
 
-    /// Reads every slot from the item's own state. A slot named `icon` — or one whose spec is
-    /// `icon` — becomes an `icon` node, so formats mix icons and text.
     public func render(_ state: StateReader) -> Node? {
         render { state.value($0) }
     }
@@ -164,14 +160,12 @@ extension FormatString.Slot {
         spec == "icon" || name == "icon" || name.hasSuffix(".icon") || name.hasSuffix("-icon")
     }
 
-    /// Slots keep their name as a class, so `#battery .pct` works with no extra configuration.
     var className: String {
         name.split(whereSeparator: { $0 == "." || $0 == "-" }).last.map(String.init) ?? name
     }
 }
 
 extension JSONValue {
-    /// Epoch seconds, or an ISO 8601 string.
     var asDate: Date? {
         if let seconds = doubleValue { return Date(timeIntervalSince1970: seconds) }
         if case .string(let text) = self {

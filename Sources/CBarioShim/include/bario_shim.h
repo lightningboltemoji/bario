@@ -5,7 +5,7 @@
  * for it.
  *
  * `bootstrap.h` is not visible to Swift at all, and handing bario a pair of IOSurfaces is a Mach
- * message with port rights in it (DESIGN.md §9), which Swift has no way to build.
+ * message with port rights in it, which Swift has no way to build.
  *
  * The SMC takes one C struct of the driver's own, and Swift promises no layout for a struct it
  * declares.

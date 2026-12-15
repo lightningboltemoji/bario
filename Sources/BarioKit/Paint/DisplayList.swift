@@ -1,8 +1,8 @@
 import AppKit
 import CoreGraphics
 
-/// A vector display list: the `canvas` node's payload, and from increment 16 also what a
-/// renderer module returns. Parsed once when the scene is built. DESIGN.md §9.1.
+/// A vector display list, the canvas of spec/content.md: the `canvas` node's payload, and what
+/// a renderer module returns. Parsed once when the scene is built.
 public struct DisplayList: Sendable {
     public var ops: [CanvasOp]
     /// Ops that could not be parsed, by index and reason. Reported, never fatal.
@@ -140,7 +140,7 @@ public struct CanvasPaint: Sendable {
     }
 }
 
-/// Coordinates are points with the origin at the node's top left, as DESIGN.md §9.1 says.
+/// Coordinates are points with the origin at the node's top left.
 public struct CanvasPath: Sendable {
     public enum Command: Sendable {
         case move(Double, Double)

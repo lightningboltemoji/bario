@@ -1,9 +1,6 @@
 import Foundation
 
-/// What a cascade knows of the bar it styles, beyond the stylesheet: the appearance, the
-/// accent, and the wallpaper of the bar's display. The cascade turns
-/// `wallpaper()` and `scheme()` into concrete colours with it, so a new palette is a restyle
-/// like any other and eases through the stylesheet's own `transition`.
+/// What a cascade knows of the bar it styles, beyond the stylesheet.
 public struct StyleEnvironment: Sendable, Hashable {
     /// Which `@media (prefers-color-scheme: …)` blocks are live.
     public var dark: Bool
@@ -30,7 +27,6 @@ public struct Cascade: Sendable {
     public var stylesheet: Stylesheet
     public var environment: StyleEnvironment
 
-    /// Which `@media (prefers-color-scheme: …)` blocks are live.
     public var dark: Bool {
         get { environment.dark }
         set { environment.dark = newValue }

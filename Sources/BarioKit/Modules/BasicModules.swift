@@ -29,7 +29,7 @@ public actor TextModule: Module {
 
 /// Renders whatever was pushed under its key, with no source of its own. This is what makes
 /// `bario set ci '{"icon": "checkmark.circle", "status": "green"}'` work with no module at
-/// all, and what a `content` push replaces wholesale. DESIGN.md §3.
+/// all, and what a `content` push replaces wholesale.
 public actor DataModule: Module {
     private let context: ModuleContext
     private let template: FormatString?
@@ -99,7 +99,7 @@ public actor ClockModule: Module {
         self.context = context
         let format = context.format ?? context.string("format") ?? "HH:mm"
         // The clock's format is a DateFormatter pattern unless it contains slots, because
-        // `format="EEE d MMM  HH:mm"` is the shape everyone expects. Per-module, as documented.
+        // `format="EEE d MMM  HH:mm"` is the shape everyone expects.
         if format.contains("{") {
             self.template = try? FormatString.parse(format)
             self.datePattern = context.string("date-format") ?? "HH:mm"

@@ -1,7 +1,7 @@
 import Foundation
 
-/// The look bario ships with, and the worked example from DESIGN.md §7. It is applied under
-/// the user's stylesheet, so `~/.config/bario/style.css` overrides rather than replaces.
+/// The look bario ships with. It is applied under the user's stylesheet, so
+/// `~/.config/bario/style.css` overrides rather than replaces.
 public let defaultStyleCSS = """
 /* bario's built-in look. Copy to ~/.config/bario/style.css and make it yours;
    yours cascades on top of this, so you only write what you want to change. */

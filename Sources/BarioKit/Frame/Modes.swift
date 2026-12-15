@@ -1,18 +1,16 @@
 import QuartzCore
 
-/// Which modes are on (DESIGN.md §6): a frame-loop input, decided from the values at each mode's
-/// paths and from time. A mode is on while one of its `while` paths is truthy, and for `hold`
-/// after the last moment it had a reason to be: one of its `changed` paths taking a new value,
-/// or its `while` letting go.
+/// Which modes are on: a frame-loop input, decided from the values at each mode's paths and
+/// from time. A mode is on while one of its `while` paths is truthy, and for `hold` after the
+/// last moment it had a reason to be: one of its `changed` paths taking a new value, or its
+/// `while` letting go.
 ///
 /// A path's first value is not a change, so starting up, or a source's first line, turns
 /// nothing on. The store yields every value a path passes through, so a change and its undoing
 /// are two changes rather than none.
 @MainActor
 final class ModeTracker {
-    /// The modes that are on.
     private(set) var active: Set<String> = []
-    /// Called when `active` changes.
     var onChange: (() -> Void)?
     /// How many sets of values have been looked at, for tests to wait on.
     private(set) var observations = 0

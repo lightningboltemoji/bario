@@ -94,9 +94,8 @@ struct SocketClientTests {
             try await writer.connect()
             defer { writer.close() }
             // The watch subscribes from inside a blocking call, so there is no telling from here
-            // when it has: write until it hears one. Each write is a new value — one that changes
-            // nothing is not published at all. The store publishes, the server routes, the
-            // watcher prints.
+            // when it has: write until it hears one. Each write is a new value, since one that
+            // changes nothing is not published at all.
             var attempt = 0
             #expect(try await eventually {
                 attempt += 1

@@ -3,7 +3,6 @@ import Synchronization
 import Testing
 @testable import BarioKit
 
-/// Increment 20: windows, content templates, graphs that scroll ([20-stats-widgets.md]).
 @Suite("Sampling")
 struct SamplingTests {
     func sampling(_ options: [String: JSONValue], interval: Double? = nil,
@@ -290,10 +289,10 @@ struct ContentTemplateTests {
         #expect(Humanise.watts(-1) == "0.0W")
     }
 
-    /// The width has to hold on screen, not just in characters. SF Mono draws its figure space
-    /// narrower than a digit, which moved the whole bar a point whenever the padding changed.
-    /// Measured before rounding: rounded up to a whole point, a bare rate hides the difference
-    /// and one after an arrow, as the `net` preset has it, does not.
+    /// The width has to hold on screen, not just in characters: SF Mono draws its figure space
+    /// narrower than a digit, so a rate padded with it moves the whole bar a point whenever the
+    /// padding changes. Measured before rounding: rounded up to a whole point, a bare rate hides
+    /// the difference and one after an arrow, as the `net` preset has it, does not.
     @Test("a padded rate draws as wide as a full one")
     func rateWidth() {
         for family in [FontFamily.monospace, .named("Menlo")] {

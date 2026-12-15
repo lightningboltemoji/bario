@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// A rounded rectangle with independent corners, because `border-radius: 8pt 0 0 8pt` is in
-/// the design's own stylesheet — the group-of-bubbles look depends on it.
+/// A rounded rectangle with independent corners and corner shapes, which CoreGraphics' own
+/// rounded rectangle cannot draw.
 public enum RoundedRect {
     public static func path(in rect: CGRect, corners: Corners, shapes: CornerShapes = .round) -> CGPath {
         guard !corners.isZero else { return CGPath(rect: rect, transform: nil) }

@@ -1,11 +1,10 @@
 import Foundation
 
-/// Where `emit` and `subscribe` actually go. DESIGN.md §4 and §5 give modules and socket
-/// clients the same two verbs, so they meet here: anything posted reaches the socket and every
-/// module that asked for it, wherever it came from.
+/// Anything posted reaches the socket and every module that asked for it, wherever it came
+/// from.
 public final class EventBus: @unchecked Sendable {
     private let lock = NSLock()
-    /// item name → the topics that item wants to hear about.
+    /// Keyed by item.
     private var topics: [String: [SocketTopic]] = [:]
     private var handler: (@Sendable (ModuleEvent, String?) -> Void)?
 

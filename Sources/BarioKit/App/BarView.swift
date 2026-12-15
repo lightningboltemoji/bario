@@ -2,13 +2,12 @@ import AppKit
 
 /// The view that hosts one bar's layer tree. It never draws: the bar's compositor keeps the
 /// tree up to date, and the window server composites it. It keeps the last presentation a
-/// frame committed, which is what the pointer is over. DESIGN.md §10.
+/// frame committed, which is what the pointer is over.
 @MainActor
 public final class BarView: NSView {
     public private(set) var presentation: Presentation?
     private var tint: CALayer?
 
-    /// Where pointer events go. Set by the controller.
     public var onEvent: (@MainActor (BarEvent) -> Void)?
     /// The item a press went down on, and the control in it if any, and nil when it comes up:
     /// `:active`.
@@ -89,7 +88,6 @@ public final class BarView: NSView {
 
     public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    /// The item on screen under a point in the view.
     public func item(at point: CGPoint) -> SceneItem? {
         presentation?.scene.item(at: point)
     }

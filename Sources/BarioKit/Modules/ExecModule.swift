@@ -1,6 +1,6 @@
 import Foundation
 
-/// Runs a command on an interval, or keeps one running and reads its lines. DESIGN.md §3.
+/// Runs a command on an interval, or keeps one running and reads its lines.
 public actor ExecModule: Module {
     private let context: ModuleContext
     private let renderer: FormatRenderer
@@ -16,7 +16,6 @@ public actor ExecModule: Module {
     private var switchedOn: Bool?
 
     enum Command: Sendable {
-        /// An argv, executed directly.
         case argv([String])
         /// One string, through `/bin/sh -c`, because that is what people write.
         case shell(String)
@@ -274,9 +273,9 @@ public actor ExecModule: Module {
 
     /// The process's exit, to await. Not `waitUntilExit()`: without a termination handler,
     /// Foundation hands the exit to the run loop of the thread that launched the process and
-    /// waits there for it, and on a concurrency thread it can wait for good — a watch sat
-    /// in it for minutes on an `emira watch` long since reaped. A handler is called from a
-    /// dispatch queue instead. Set here, before `run()`, so an exit cannot come first.
+    /// waits there for it, and on a concurrency thread it can wait for good, long after the
+    /// process was reaped. A handler is called from a dispatch queue instead. Set here, before
+    /// `run()`, so an exit cannot come first.
     static func termination(of process: Process) -> AsyncStream<Int32> {
         AsyncStream { continuation in
             process.terminationHandler = { process in
@@ -287,8 +286,8 @@ public actor ExecModule: Module {
     }
 
     /// A pipe's lines as they arrive, ending when it closes. Not `FileHandle.bytes`: every
-    /// `AsyncBytes` in a process reads on one serial queue, with a blocking `read`, so a watch
-    /// that had gone quiet held every other watch's lines until it spoke again.
+    /// `AsyncBytes` in a process reads on one serial queue, with a blocking `read`, so a quiet
+    /// watch would hold every other watch's lines until it spoke again.
     static func lines(of handle: FileHandle) -> AsyncStream<String> {
         let splitter = LineSplitter()
         return AsyncStream { continuation in

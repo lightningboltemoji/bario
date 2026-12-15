@@ -1,28 +1,22 @@
 import Foundation
 @testable import BarioKit
 
-// Blocking calls, kept off the cooperative pool.
-//
-// `SocketClient` and the surface hand-off are synchronous on purpose: a CLI has a main thread and
-// nothing better to do than wait for its answer. A test is not a CLI. Its body runs on Swift's
-// cooperative pool, and that pool has exactly as many threads as the machine has cores — three, on
-// a hosted CI runner. A `poll()` loop inside an `async` test pins one of them for as long as its
-// timeout, and `SocketServer` answers requests from `Task { await handler(...) }`, on that same
-// pool. Pin enough threads and the reply a blocked client is waiting for can never be scheduled:
-// every socket test times out at once, and the tests that merely time themselves fail alongside
-// them, starved of a thread while they were supposed to be running.
-//
-// So the blocking waits here happen on queues of our own, and the test awaits them instead.
+// `SocketClient` and the surface hand-off block on purpose, as a CLI should. A test's body runs
+// on Swift's cooperative pool, which has one thread per core (three on a hosted CI runner), and
+// `SocketServer` answers requests from tasks on that same pool. A blocking wait inside an `async`
+// test pins a thread for as long as its timeout; pin enough and the reply a blocked client waits
+// for can never be scheduled, so every socket test times out at once, and tests that merely time
+// themselves fail alongside them. So blocking waits run on queues of our own, and the test awaits
+// them.
 
-/// Runs a blocking call on a global queue and suspends until it answers.
 func offPool<T: Sendable>(_ body: @escaping @Sendable () -> T) async -> T {
     await withCheckedContinuation { continuation in
         DispatchQueue.global().async { continuation.resume(returning: body()) }
     }
 }
 
-/// `SocketClient`, driven from a thread of its own: one queue per client, so a call that blocks
-/// blocks only that client, and the clients a test drives in parallel really are parallel.
+/// One queue per client, so a call that blocks holds up only its own client, and clients a test
+/// drives in parallel really are parallel.
 final class TestClient: @unchecked Sendable {
     private let client: SocketClient
     private let queue = DispatchQueue(label: "zip.tanner.bario.test.client")

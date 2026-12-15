@@ -1,7 +1,6 @@
 import Foundation
 
-/// The seam between bario and whichever WASM runtime it uses: wasmtime's Pulley interpreter,
-/// `WasmtimeEngine`. DESIGN.md §5.
+/// The seam between bario and whichever WASM runtime it uses.
 public protocol WasmEngine: Sendable {
     func instantiate(wasm: [UInt8], imports: [WasmHostFunction], memoryLimitBytes: Int)
         throws -> any WasmInstance
@@ -64,7 +63,7 @@ public enum WasmABI {
 
     /// `(ptr, len)` packed into one i64: high 32 bits the pointer, low 32 the length. Core
     /// WASM's multi-value return is awkward to emit from several toolchains, and one integer
-    /// is thirty lines in any language. See .agents/knowledge/13-wasm.md.
+    /// is thirty lines in any language.
     public static func unpack(_ value: Int64) -> (ptr: Int32, len: Int32)? {
         guard value != 0 else { return nil }
         let bits = UInt64(bitPattern: value)

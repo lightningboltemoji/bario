@@ -114,8 +114,7 @@ public struct Slot: Sendable, Hashable {
 // MARK: - Choosing slots
 
 extension Slot {
-    /// What a slot asks for. Starting numbers, tuned on the prototype's corpus, and free
-    /// to move.
+    /// What a slot asks for. The numbers are tuned on a corpus of wallpapers and free to move.
     struct Spec {
         var l: Double
         var lightness: ClosedRange<Double>
@@ -148,8 +147,8 @@ extension Slot {
     /// Clusters smaller than this share of the image are noise to a slot.
     static let least = 0.002
     /// A made-up vibrant base's relative chroma follows its source's, held to this: at least
-    /// what a vibrant slot accepts, and at most 85%. At a flat 85%, a pale image
-    /// with a faint seed got a vibrant slot far louder than anything in the picture.
+    /// what a vibrant slot accepts, and at most 85%. A flat 85% would give a pale image with a
+    /// faint seed a vibrant slot far louder than anything in the picture.
     static let madeUpChroma = 0.45...0.85
 
     static func choose(from clusters: [Cluster], seeds: [Seed], previous: Palette?,

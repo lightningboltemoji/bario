@@ -4,7 +4,7 @@
 ;;
 ;; It counts its own polls, writes the count into the state store, asks to be polled again a
 ;; second later, and renders a timer icon beside the number. Between them those four exports
-;; are the whole module lifecycle from DESIGN.md section 5.
+;; are a module's whole lifecycle.
 (module
   (import "bario" "log" (func $log (param i32 i32 i32)))
   (import "bario" "set_timer" (func $set_timer (param i32) (result i32)))

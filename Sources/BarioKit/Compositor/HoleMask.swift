@@ -1,10 +1,9 @@
 import AppKit
 
-/// The hole, as the bar's mask (DESIGN.md §10): a lens centred on the pointer, opaque but for a
-/// clear circle with the feather at its edge; four opaque bands filling the bar around it; and
-/// one opaque layer over everything at `1 − strength`. Where the lens is clear by `h`, the
-/// mask's alpha is `(1 − s) + (1 − h)·s = 1 − s·h`, which is what the painter's
-/// `destinationOut` pass cut. Moving the hole sets properties and draws nothing.
+/// The hole, as the bar's mask: a lens centred on the pointer, opaque but for a clear circle
+/// with the feather at its edge; four opaque bands filling the bar around it; and one opaque
+/// layer over everything at `1 − strength`. Where the lens is clear by `h`, the mask's alpha is
+/// `(1 − s) + (1 − h)·s = 1 − s·h`.
 @MainActor
 final class HoleMask {
     let layer: CALayer
@@ -53,8 +52,7 @@ final class HoleMask {
         assign(strength, \.opacity, Float(1 - min(max(hole.strength, 0), 1)))
     }
 
-    /// Opaque, with a clear disc two radii across whose edge fades over the feather: the
-    /// painter's radial `destinationOut` gradient at full strength.
+    /// Opaque, with a clear disc two radii across whose edge fades over the feather.
     static func lens(radius: Double, feather: Double, scale: CGFloat) -> CGImage? {
         let key = LensKey(radius: radius, feather: feather, scale: scale)
         if let cached = lenses[key] { return cached }

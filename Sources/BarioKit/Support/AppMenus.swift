@@ -1,7 +1,7 @@
 import Foundation
 
-/// One item of an app's menu bar, as `AppMenuReader` read it. A
-/// top-level menu is one too, with its items as its submenu.
+/// One item of an app's menu bar, as `AppMenuReader` read it. A top-level menu is one too,
+/// with its items as its submenu.
 public struct AppMenuItem: Sendable, Equatable {
     public var title: String
     public var enabled: Bool
@@ -106,8 +106,8 @@ public struct MenuShortcut: Sendable, Equatable {
     ]
 }
 
-/// An app's menu bar made into a bario menu: pure, so what the
-/// `front-app` module shows can be tested without an app or Accessibility.
+/// An app's menu bar made into a bario menu: pure, so what the `front-app` module shows can be
+/// tested without an app or Accessibility.
 public enum AppMenus {
     /// The verb a chosen item's row sends its item's module, with the item's path.
     public static let pressVerb = "press"
@@ -154,9 +154,9 @@ public enum AppMenus {
         return shown
     }
 
-    /// Tanner's rule: an item directly after another is its Option variant when it has the
-    /// same key, the same modifiers and ⌥, and the same first five characters of title (all of
-    /// the shorter one's, if it is shorter). ⌘H then ⌥⌘H, Hide and Hide Others, macOS shows both.
+    /// An item directly after another is its Option variant when it has the same key, the same
+    /// modifiers and ⌥, and the same first five characters of title (all of the shorter one's, if
+    /// it is shorter). ⌘H then ⌥⌘H, Hide and Hide Others, macOS shows both.
     public static func isAlternate(_ variant: AppMenuItem, of item: AppMenuItem) -> Bool {
         guard let base = item.shortcut, let other = variant.shortcut,
               base.keyIdentity == other.keyIdentity, other.option, !base.option,

@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// One node in a content tree: exactly one kind, plus the hooks the stylesheet addresses it
-/// by. DESIGN.md §2.
+/// One node in a content tree: exactly one kind, plus the hooks the stylesheet addresses
+/// it by.
 public struct Node: Sendable, Hashable {
     public var kind: NodeKind
     public var id: String?
@@ -34,8 +34,7 @@ public indirect enum NodeKind: Sendable, Hashable {
     case text(String)
     case icon(IconSpec)
     case meter(Meter)
-    /// A meter you can drag, which sends its item `on-change` with the value it was dragged to
-    ///.
+    /// A meter you can drag, which sends its item `on-change` with the value it was dragged to.
     case slider(Meter)
     case graph(Graph)
     case row(Container)
@@ -43,8 +42,8 @@ public indirect enum NodeKind: Sendable, Hashable {
     case spacer(Spacer)
     case canvas(CanvasNode)
     case raster(RasterNode)
-    /// A node type registered by a renderer module (DESIGN.md §9.2). Unknown at decode time
-    /// by design: the decoder cannot know the registry, so it keeps the payload as data.
+    /// A node type registered by a renderer module. Unknown at decode time by design: the
+    /// decoder cannot know the registry, so it keeps the payload as data.
     case custom(String, JSONValue)
 
     public var typeName: String {
@@ -66,8 +65,8 @@ public indirect enum NodeKind: Sendable, Hashable {
 
 // MARK: - Controls
 
-/// A node's own shortcuts, in the action language of an item's (DESIGN.md §8), and whether
-/// using one leaves its menu open.
+/// A node's own shortcuts, in the action language of an item's, and whether using one leaves
+/// its menu open.
 public struct NodeActions: Sendable, Hashable {
     public var click: String?
     public var rightClick: String?
@@ -135,7 +134,7 @@ extension Node {
 // MARK: - Payloads
 
 public enum IconSpec: Sendable, Hashable {
-    /// An SF Symbol name. The reason to be on macOS.
+    /// An SF Symbol name.
     case symbol(String)
     case file(String)
 
@@ -218,8 +217,7 @@ public struct Spacer: Sendable, Hashable {
     public init(grow: Double? = nil) { self.grow = grow }
 }
 
-/// A vector display list painted by the host (DESIGN.md §9.1). The ops stay as data until
-/// the painter that consumes them exists; they are a published wire format either way.
+/// A vector display list the host draws. The ops stay as data, in their published wire format.
 public struct CanvasNode: Sendable, Hashable {
     public var width: Double?
     public var height: Double?
@@ -232,8 +230,7 @@ public struct CanvasNode: Sendable, Hashable {
     }
 }
 
-/// Finished pixels supplied by a module (DESIGN.md §9.3). `source` is a WASM memory range, a
-/// shared-memory path or inline PNG bytes; typed when the raster path lands.
+/// Finished pixels supplied by a module.
 public struct RasterNode: Sendable, Hashable {
     public var width: Double
     public var height: Double?
@@ -248,7 +245,7 @@ public struct RasterNode: Sendable, Hashable {
 
 // MARK: - Render result
 
-/// What a module hands back, whatever tier it lives in. DESIGN.md §2.
+/// What a module hands back, whatever tier it lives in.
 public struct RenderResult: Sendable, Hashable {
     public var content: Node?
     /// State classes on the item itself, in the waybar sense (`#battery.charging`).

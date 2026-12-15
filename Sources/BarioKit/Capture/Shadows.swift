@@ -11,13 +11,11 @@ import Foundation
 /// An optimiser given room for a second lobe spends it on a σ 0.3 sliver at the very edge,
 /// which is the window's own antialiasing rather than any part of its shadow.
 ///
-/// This replaced a two-lobe fit, and the reason that fit existed is worth keeping: it was
-/// measured over a **dark** wallpaper. A shadow's tail there falls under the 8-bit floor — over
-/// a 0.05 background an alpha of 0.09 moves the pixel by a single level — so the tail read as
-/// zero, the fit chased a decay that was far too fast, and a second tight lobe was needed to
-/// carry the near-edge ink the first one had given up. Over a light wallpaper that same tail is
-/// thirteen levels and plainly visible, which is why the bar looked right on one desktop and
-/// wrong on the next. **Measure shadows over a light background**; a dark one cannot hold them.
+/// **Measure shadows over a light background**; a dark one cannot hold them. A shadow's tail
+/// there falls under the 8-bit floor — over a 0.05 background an alpha of 0.09 moves the pixel
+/// by a single level — so the tail reads as zero and a fit chases a decay far too fast, then
+/// needs a second tight lobe for the near-edge ink. Over a light wallpaper that same tail is
+/// thirteen levels and plainly visible.
 ///
 /// **Divided in encoded sRGB, not in linear light**, because that is the space a layer's shadow
 /// is composited in, and that is checked rather than assumed: the same shadow was recovered over
@@ -84,15 +82,10 @@ public struct ShadowCaster: Sendable, Hashable {
     public static let windowCorner = 12.0
 }
 
-/// The shadows the windows behind a bar cast into it.
-///
-/// bario's cover is opaque over a strip the system draws as transparent, so everything the
-/// window server puts there from below is erased, and a window shadow is the common case. It
-/// cannot be photographed back either: ScreenCaptureKit renders no window shadows at all in a
-/// display filter, whatever `capturesShadowsOnly` and `ignoreShadowsDisplay` are set to — the
-/// capture is byte-identical with a window near the top and with it away, which is checked
-/// against the real screen and not merely believed. So the bar casts them itself, and this is
-/// what it casts. DESIGN.md §7.
+/// The shadows the windows behind a bar cast into it, which the bar casts itself.
+/// ScreenCaptureKit renders no window shadows at all in a display filter, whatever
+/// `capturesShadowsOnly` and `ignoreShadowsDisplay` are set to: the capture is byte-identical
+/// with a window near the top and with it away.
 public struct ShadowField: Sendable, Hashable {
     public var casters: [ShadowCaster]
 

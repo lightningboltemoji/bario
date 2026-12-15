@@ -1,14 +1,14 @@
 import CoreGraphics
 
 /// One bar laid out: every item and node with its resolved style and its rectangle. What the
-/// layout stage produces and the animator eases between. DESIGN.md §10.
+/// layout stage produces and the animator eases between.
 public struct Scene: Sendable {
     public var display: DisplayInfo
-    /// The cover's bounds, origin at the bottom left, as the painter draws in.
+    /// The cover's bounds, origin at the bottom left.
     public var bounds: CGRect
     /// The bar's own box: the top of the cover, as tall as the bar. Its background fills it
     /// and its items are laid out inside it. Below it, on a display whose menu bar is taller,
-    /// the rest of the menu bar is covered by the desktop and nothing else. DESIGN.md §6.
+    /// the rest of the menu bar is covered by the desktop and nothing else.
     public var bar: CGRect
     public var style: Style
     /// What the bar transitions from when it comes on screen (`@starting-style`), and to when

@@ -2,8 +2,7 @@ import Foundation
 import Testing
 @testable import BarioKit
 
-/// Oklab, gamut mapping, contrast, and the CSS Color 4 and 5 functions built on them
-///.
+/// Oklab, gamut mapping, contrast, and the CSS Color 4 and 5 functions built on them.
 @Suite("Colour")
 struct ColorTests {
     func color(_ value: String) throws -> Color {

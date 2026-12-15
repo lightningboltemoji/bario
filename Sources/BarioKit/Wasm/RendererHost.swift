@@ -1,7 +1,7 @@
 import AppKit
 
-/// The registry of node types a renderer module draws. DESIGN.md §9.2: the vocabulary grows
-/// by dropping a `.wasm` in a directory.
+/// The registry of node types a renderer module draws: the vocabulary grows by a `renderer`
+/// line in the config.
 ///
 /// Renderers are called from layout, to measure, and from commit, to draw, both synchronous on
 /// the main actor, so each one is a locked instance rather than an actor. A draw past its budget
@@ -70,9 +70,9 @@ public final class RendererHost: @unchecked Sendable {
     }
 
     /// The drawing for a node of `size`, and whether the renderer asked, while drawing it, to
-    /// be drawn again in the next frame. The frame it is given is node-local, at 0, 0
-    ///: ops are node-local already, and a drawing that depended on where its
-    /// bubble sits would have to be drawn again on every frame of a layout transition.
+    /// be drawn again in the next frame. The frame it is given is node-local, at 0, 0: ops are
+    /// node-local already, and a drawing that depended on where its bubble sits would have to
+    /// be drawn again on every frame of a layout transition.
     public func draw(_ nodeType: String, payload: JSONValue, style: Style,
                      resolver: ColorResolver, size: CGSize) -> (drawing: RendererDrawing?, wantsFrame: Bool) {
         guard let renderer = renderer(nodeType) else { return (nil, false) }
@@ -138,7 +138,6 @@ public enum RendererDrawing {
     case raster(JSONValue, instance: any WasmInstance)
 }
 
-/// One registered renderer.
 final class Renderer: @unchecked Sendable {
     let nodeType: String
     let path: String
@@ -188,7 +187,7 @@ final class Renderer: @unchecked Sendable {
 extension Style {
     /// The node's resolved style, as a renderer sees it. Colours arrive resolved so a renderer
     /// needs no colour engine; custom properties arrive as source text so `var(--x)` is
-    /// readable as whatever it is. DESIGN.md §9.
+    /// readable as whatever it is.
     public func json(resolver: ColorResolver) -> JSONValue {
         let colors = resolver.with(current: resolver.resolve(color))
         func hex(_ value: Color) -> JSONValue {

@@ -1,9 +1,6 @@
 import Foundation
 
-/// One protocol, three backends: built-ins implement it in Swift, `exec` implements it by
-/// running a process, WASM implements it by exporting functions. DESIGN.md §3.
 public protocol Module: Actor {
-    /// Anything the module needs to set up: notification observers, a process, an instance.
     func start() async
 
     /// Called on the item's interval. Returns a state patch to merge under the item's key,
@@ -60,11 +57,7 @@ public struct PollResult: Sendable {
     }
 }
 
-/// The clock every periodic poll keeps: whole multiples of its period on the wall clock, the
-/// same for every item. Items that sample at one rate sample at the same moment, so what they
-/// change reaches the screen in one frame rather than one each (the frame loop styles renders
-/// that finish within a refresh of each other together). No item waits for another; a slow
-/// one lands in a later frame. A clock showing seconds is one more item on the 1s tick.
+/// No item waits for another on a tick: a slow one lands in a later frame.
 public enum Tick {
     /// Seconds from `date` to the next tick of `period`, landing a hair after it rather than
     /// a hair before, so a clock polled on it reads the new second.
@@ -88,7 +81,7 @@ public struct ModuleEvent: Sendable, Hashable {
 }
 
 /// What a module is handed when it is built. `config` is the item's whole config node as
-/// JSON — the same bytes a WASM module receives from `init(ptr, len)`.
+/// JSON; a WASM module's `init` gets its `config` block from it, or all of it without one.
 public struct ModuleContext: Sendable {
     public var item: String
     public var config: JSONValue
@@ -135,7 +128,6 @@ public struct ModuleError: Error, CustomStringConvertible {
     public init(_ description: String) { self.description = description }
 }
 
-/// Name → factory. A module that is not here is a config error naming the ones that are.
 public enum ModuleRegistry {
     public typealias Factory = @Sendable (ModuleContext) throws -> any Module
 
@@ -164,8 +156,8 @@ public enum ModuleRegistry {
         return factories.keys.sorted()
     }
 
-    /// Called once at startup. Idempotent, and registered under one lock: a concurrent caller
-    /// must either see none of the built-ins or all of them.
+    /// Idempotent, and registered under one lock: a concurrent caller must either see none of
+    /// the built-ins or all of them.
     public static func registerBuiltIns() {
         let builtIns: [String: Factory] = [
             "text": { TextModule(context: $0) },

@@ -7,12 +7,9 @@ import Testing
 /// the space a shadow is composited in. Distance from the edge in points, against the shadow's
 /// alpha there.
 ///
-/// Taken **over a light background** (a wallpaper at 0.85–0.91), and that is the point rather
-/// than an incidental detail. The numbers these replaced were measured over a dark one, where a
-/// shadow's tail falls under the 8-bit floor and reads as zero: they had the focused shadow
-/// finished by 14pt when it actually carries to 40, which is most of the strip. A sample here
-/// that reads 0.000 is a real zero, because at this background a thousandth of alpha is still a
-/// quarter of a level.
+/// Taken over a light wallpaper (0.85–0.91), where a thousandth of alpha is still a quarter of a
+/// level, so a sample that reads 0.000 is a real zero. Over a dark one a shadow's tail falls under
+/// the 8-bit floor and reads as zero long before it ends.
 ///
 /// Sampled at half-point offsets because that is where a 2× display's pixel centres are. The
 /// first quarter-point is left out of every profile: that pixel is the window's own edge, not
@@ -61,9 +58,7 @@ struct WindowShadowTests {
         let unfocused = field(.unfocused)
         let middle = window.midX
 
-        // Above the top edge is what reaches the bar. The numbers this replaced were out by
-        // 0.05 through the whole 2…20pt band — three times too light at 8pt — which is what a
-        // shadow measured over a dark wallpaper looks like once it is put on a light one.
+        // Above the top edge is what reaches the bar.
         for (distance, alpha) in Measured.focusedUp {
             let modelled = focused.alpha(at: CGPoint(x: middle, y: window.maxY + distance))
             #expect(abs(modelled - alpha) < 0.02,
@@ -74,9 +69,8 @@ struct WindowShadowTests {
             #expect(abs(modelled - alpha) < 0.02,
                     "unfocused \(distance)pt above: \(modelled) against \(alpha)")
         }
-        // Beside the edge the drop contributes nothing, so this is the only place σ is pinned
-        // down on its own. One shadow has to satisfy both profiles at once or it is the wrong
-        // shape, whatever it does to the one that happens to land in the bar.
+        // One shadow has to satisfy both profiles at once, or it is the wrong shape however well
+        // it fits the one that lands in the bar.
         for (distance, alpha) in Measured.focusedSide {
             let modelled = focused.alpha(at: CGPoint(x: window.minX - distance, y: window.midY))
             #expect(abs(modelled - alpha) < 0.02,
@@ -91,11 +85,9 @@ struct WindowShadowTests {
 
     @Test("the shadow is one Gaussian, so the side profile predicts the top one")
     func oneGaussian() {
-        // With no drop the two profiles would be identical; the drop is the whole difference
-        // between them, and it is a shift rather than a reshaping. Reading the side profile
-        // `drop` points further out reproduces the profile above the edge — which is what it
-        // means for this to be a single blurred silhouette that has fallen, and what a second
-        // lobe would break.
+        // The drop is the whole difference between the two profiles, and a shift rather than a
+        // reshaping: reading the side profile `drop` points further out reproduces the one above
+        // the edge. A second lobe would break that.
         let focused = field(.focused)
         let drop = WindowShadow.focused.drop
         for distance in stride(from: 0.5, through: 30, by: 0.5) {
@@ -240,10 +232,8 @@ struct WindowSurveyTests {
 
         #expect(watcher.sample())
         #expect(reported.count == 1)
-        // The same windows again is not news.
         #expect(!watcher.sample())
         #expect(reported.count == 1)
-        // Moved, and it is.
         windows = [window(1, top: 10)]
         #expect(watcher.sample())
         #expect(reported.count == 2)

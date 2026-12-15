@@ -1,7 +1,6 @@
 import AppKit
 
-/// Something the pointer did over the bar. It goes to three places at once: the item's
-/// module, socket subscribers, and the item's own `on-click` shortcut. DESIGN.md §8.
+/// Something the pointer did over the bar.
 public struct BarEvent: Sendable {
     public enum Kind: String, Sendable {
         case click
@@ -19,7 +18,7 @@ public struct BarEvent: Sendable {
     public var nodeID: String?
     /// In the cover's coordinates.
     public var point: CGPoint
-    /// Relative to the item's frame, which is what a renderer's hit test wants (§9).
+    /// Relative to the item's frame, which is what a renderer's hit test wants.
     public var local: CGPoint
     public var delta: CGPoint
     public var modifiers: UInt

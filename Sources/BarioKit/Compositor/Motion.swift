@@ -1,9 +1,8 @@
 import QuartzCore
 
-/// `transform` and `animation` as layer properties (DESIGN.md §9). A transform
-/// turns and scales about the centre of the layer's box, which is where every compositor layer
-/// has its anchor. An animation is Core Animation's to run: bario adds it once and sleeps while
-/// it plays.
+/// `transform` and `animation` as layer properties. A transform turns and scales about the
+/// centre of the layer's box, which is where every compositor layer has its anchor. An animation
+/// is Core Animation's to run: bario adds it once and sleeps while it plays.
 @MainActor
 final class Motion {
     struct Added {

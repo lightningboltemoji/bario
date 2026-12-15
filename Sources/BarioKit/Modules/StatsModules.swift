@@ -3,11 +3,6 @@ import Foundation
 import IOKit
 import SystemConfiguration
 
-// `net`, `cpu`, `mem` and `power`: the genuinely sampled modules. Each keeps a ring of raw
-// snapshots as deep as its longest window, so a window is the newest snapshot against one that
-// many samples back, exactly, and a per-sample history for graphs. How often, which windows and
-// how much history are all the item's config ([20-stats-widgets.md]).
-
 /// Interface byte counters from `getifaddrs`, sampled on an interval. Genuinely polled: there
 /// is no notification for "more bytes arrived".
 public actor NetModule: Module {
@@ -300,8 +295,7 @@ public actor CPUModule: Module {
 /// `host_statistics64` page counts, plus the memory pressure the system itself reports.
 ///
 /// Pressure is the headline, not used: the compressor keeps used memory under the RAM there
-/// is however far past it demand goes, so used barely moves as a Mac runs out
-/// ([20-stats-widgets.md]).
+/// is however far past it demand goes, so used barely moves as a Mac runs out.
 public actor MemModule: Module {
     private let context: ModuleContext
     private let view: StatsRenderer

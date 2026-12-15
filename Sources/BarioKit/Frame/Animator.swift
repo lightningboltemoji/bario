@@ -1,20 +1,15 @@
 import QuartzCore
 
-/// The present stage for one bar's scene (DESIGN.md §10). It holds the target scene and when
-/// each transition started, never the scene on screen: asking it about a moment gives what
-/// should be on screen then, so retargeting mid-transition eases from exactly what is showing
-/// and progress is read off the clock rather than accumulated per tick.
+/// The present stage for one bar's scene. It holds the target scene and when each transition
+/// started, never the scene on screen: ask it about a moment for what should be on screen then.
 public struct Animator {
-    /// The scene layout produced last.
     public private(set) var target: Scene?
     /// Per item name, whatever is still easing toward the target.
     private var motions: [String: Motion] = [:]
-    /// The bar's own style, which transitions like an item's.
     private var bar = StyleMotion()
     /// The bar is on its way off screen, easing to its `:leaving` style, which it is presented
     /// in instead of its own until it has gone or comes back.
     public private(set) var isLeaving = false
-    /// Per item name, items that have left the scene and are easing to their `:leaving` style.
     private var ghosts: [String: Ghost] = [:]
 
     public init() {}
@@ -28,7 +23,6 @@ public struct Animator {
 
         func isActive(at now: CFTimeInterval) -> Bool { now < end }
 
-        /// Eased progress, 0 until the delay has passed and 1 from the end on.
         func progress(at now: CFTimeInterval) -> Double {
             let elapsed = now - start - transition.delay
             guard elapsed > 0 else { return 0 }
@@ -37,7 +31,6 @@ public struct Animator {
         }
     }
 
-    /// Style transitions for one item: per property, the value it started from and when.
     struct StyleMotion {
         var tweens: [StyleProperty: Tween<Style>] = [:]
 
@@ -53,7 +46,6 @@ public struct Animator {
             return style
         }
 
-        /// Start a transition for every property whose target changed and which has one.
         /// Properties still easing toward an unchanged target carry on undisturbed.
         mutating func retarget(from old: Style, to new: Style, at now: CFTimeInterval) {
             let shown = sample(old, at: now)
@@ -78,9 +70,8 @@ public struct Animator {
         }
     }
 
-    /// An item that has left: where it was on screen when it went, with its `:leaving` style as
-    /// its target, and where it sat, so it is presented among the items it left. It takes no
-    /// part in layout and none in hit testing, and it is gone once its transitions end.
+    /// An item that has left, as it was on screen when it went, easing to its `:leaving` style.
+    /// `row`, `index` and `parent` are where it sat, so it is presented among the items it left.
     struct Ghost {
         var item: SceneItem
         var style: StyleMotion
@@ -95,8 +86,8 @@ public struct Animator {
             || ghosts.values.contains { $0.style.isMoving(at: now) }
     }
 
-    /// Point the animation at a new scene. With `animated` false, or with nothing on screen
-    /// before, the scene is simply taken: a bar that is not on screen has nothing to ease from.
+    /// With `animated` false, or with nothing before it, the scene is simply taken: a bar that
+    /// is not on screen has nothing to ease from.
     public mutating func retarget(_ scene: Scene, at now: CFTimeInterval, animated: Bool = true) {
         defer { target = scene }
         guard animated, let old = target else {
@@ -115,9 +106,7 @@ public struct Animator {
 
         var next: [String: Motion] = [:]
         for (item, layout) in Animator.layoutTransitions(of: scene) {
-            // An item that was not there before is placed where it belongs rather than grown
-            // out of nothing; its neighbours still slide to make room. It transitions from its
-            // `@starting-style`, or from where it was on its way out.
+            // Placed where it belongs rather than grown out of nothing.
             guard let previous = before[item.name] else {
                 if let motion = arrive(item, layout: layout, at: now) { next[item.name] = motion }
                 continue
@@ -144,8 +133,8 @@ public struct Animator {
     }
 
     /// Every item, depth-first as `allItems`, with the transition that moves and resizes it: its
-    /// own `transition: layout …`, or else its group's, or else the bar's. A group's items take
-    /// the group's unless they name their own, so they keep to its box while it moves.
+    /// own `transition: layout …`, else its group's, so it keeps to the group's box while that
+    /// moves, else the bar's.
     static func layoutTransitions(of scene: Scene) -> [(item: SceneItem, layout: Transition?)] {
         func visit(_ items: [SceneItem], _ inherited: Transition?) -> [(item: SceneItem, layout: Transition?)] {
             items.flatMap { item -> [(item: SceneItem, layout: Transition?)] in
@@ -166,7 +155,6 @@ public struct Animator {
                     continue
                 }
                 guard item.kind != .spacer, let leaving = item.leaving else { continue }
-                // It goes from where it is on screen, mid-transition or not.
                 let shown = present(item, at: now)
                 var style = motions[item.name]?.style ?? StyleMotion()
                 style.retarget(from: item.style, to: leaving, at: now)
@@ -221,7 +209,6 @@ public struct Animator {
         isLeaving = false
     }
 
-    /// What the bar's own style is easing to: its `:leaving` style while it goes.
     private func barStyle(of scene: Scene) -> Style {
         isLeaving ? scene.leaving ?? scene.style : scene.style
     }
@@ -242,7 +229,6 @@ public struct Animator {
         return motion.isMoving(at: now) ? motion : nil
     }
 
-    /// The scene as it should be on screen at `now`.
     public func presented(at now: CFTimeInterval) -> Scene? {
         guard var scene = target else { return nil }
         scene.style = bar.sample(barStyle(of: scene), at: now)
@@ -267,7 +253,6 @@ public struct Animator {
         return scene
     }
 
-    /// Put `item` among the children of the group called `parent`, wherever that group is.
     private static func insert(_ item: SceneItem, at index: Int, into parent: String,
                                in items: inout [SceneItem]) -> Bool {
         for position in items.indices {
@@ -322,8 +307,7 @@ public struct Animator {
         return node
     }
 
-    /// Put an item at an in-between frame. While a bubble resizes, its content keeps the size
-    /// it was measured at and stays centred in the bubble.
+    /// The content keeps the size it was measured at, centred in the new frame.
     static func move(_ item: SceneItem, to frame: CGRect) -> SceneItem {
         guard frame != item.frame else { return item }
         var item = item

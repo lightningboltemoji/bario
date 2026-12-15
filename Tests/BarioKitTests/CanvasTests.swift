@@ -121,7 +121,7 @@ struct DisplayListTests {
         let ops = plugged[1]["canvas"]?["ops"]?.arrayValue ?? []
         #expect(ops[0]["text"] == ["80", ["icon": "bolt.fill"]])
         #expect(ops[1]["group"]?.arrayValue?.first?["text"] == [["icon": "bolt.fill"]])
-        // No icon slot, so a string as ever.
+        // No icon slot, so a plain string.
         #expect(ops[2]["text"] == "80%")
         let battery = children(["pct": 80, "power-icon": nil])
         #expect(battery[1]["canvas"]?["ops"]?.arrayValue?.first?["text"] == ["80"])

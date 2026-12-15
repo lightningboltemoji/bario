@@ -86,8 +86,6 @@ public final class CoreTextMetrics: Metrics, @unchecked Sendable {
         return ceil(font.ascender - font.descender)
     }
 
-    /// SF Symbols are the reason to be on macOS: rendered at the current font size, weight
-    /// and colour. DESIGN.md §2.
     public static func image(for icon: IconSpec, style: Style) -> NSImage? {
         switch icon {
         case .symbol(let name):
@@ -140,8 +138,8 @@ public final class CoreTextMetrics: Metrics, @unchecked Sendable {
     /// number that changes keeps its width (`Humanise.rate`), and that only holds if they are
     /// as wide as a digit, which not every font makes them: SF Mono has no figure space, so
     /// CoreText draws Menlo's, 5.418pt at 9pt to SF Mono's 5.563pt digit, and a padded rate
-    /// measured a point narrower than a full one. The whole bar slid whenever the padding
-    /// changed.
+    /// would measure a point narrower than a full one, sliding the whole bar whenever the
+    /// padding changes.
     static func line(_ text: String, font: NSFont, letterSpacing: Double,
                      color: NSColor? = nil) -> CTLine {
         var attributes: [NSAttributedString.Key: Any] = [.font: font]

@@ -158,11 +158,9 @@ struct SocketServerTests {
             data.withUnsafeBytes { _ = Darwin.write(fd, $0.baseAddress!, $0.count) }
         }
 
-        /// Reads one line, waiting up to `timeout` seconds — on a thread that is not the
-        /// cooperative pool's, because the reply comes from a task that needs one. See
-        /// Blocking.swift. `BarioService` is the main actor's, so that reply also waits behind
-        /// every `@MainActor` test in the run: the timeout is for a busy machine, not for a
-        /// round trip, which takes a millisecond.
+        /// Waits off the cooperative pool (see Blocking.swift). `BarioService` is the main
+        /// actor's, so the reply also waits behind every `@MainActor` test in the run: the
+        /// timeout is for a busy machine, not for a round trip, which takes a millisecond.
         func line(timeout: Double = 30) async -> JSONValue? {
             await offPool { self.blockingLine(timeout: timeout) }
         }

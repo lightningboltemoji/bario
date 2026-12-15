@@ -47,13 +47,11 @@ public struct Ring<Element: Sendable>: Sendable {
         return elements[max(0, elements.count - 1 - samples)]
     }
 
-    /// The newest `samples` snapshots, or all of them.
     public func suffix(_ samples: Int) -> ArraySlice<Element> { elements.suffix(samples) }
 }
 
 /// How a stats item samples, all of it from config: how often, the windows it reports over,
-/// and how much history it keeps. Windows and history are durations, so a different interval
-/// changes neither what `1m` means nor how long a graph is.
+/// and how much history it keeps.
 public struct Sampling: Sendable, Equatable {
     public struct Window: Sendable, Equatable {
         /// As written, `5s` or `1m`, which is the suffix of the keys it writes: `load-5s`.
@@ -141,8 +139,6 @@ public struct Sampling: Sendable, Equatable {
 public enum Humanise {
     private static let units = ["B", "kB", "MB", "GB", "TB"]
 
-    /// `1.2 MB/s`. A format string cannot scale units, so the module writes the scaled form
-    /// alongside the raw number.
     /// `  12 kB/s`: a byte rate right-aligned to the widest one, so a number that changes
     /// every second never changes the width of what shows it. Figure spaces are drawn exactly
     /// as wide as a digit whatever the font (`CoreTextMetrics.line`), which fonts do not all

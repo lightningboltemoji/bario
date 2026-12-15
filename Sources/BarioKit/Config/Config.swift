@@ -1,12 +1,12 @@
 import Foundation
 
 /// The structure of every bar, as parsed from `config.kdl`. Looks live in the stylesheet;
-/// this file is only about what exists and in what order. DESIGN.md §11.
+/// this file is only about what exists and in what order.
 public struct Config: Sendable, Equatable {
     public var bars: [BarConfig]
     public var renderers: [RendererConfig]
     /// Providers with no bubble: modules that write state for other items to read, and are
-    /// never laid out. DESIGN.md §3.
+    /// never laid out.
     public var sources: [ItemConfig]
     public var modes: [ModeConfig]
     /// The source whose state says where windows are drawn when that is not where the window
@@ -36,7 +36,7 @@ public struct Config: Sendable, Equatable {
     }
 
     /// `display` with its strip as tall as it has to be: over the whole menu bar, which must
-    /// stay covered, and down to the bottom of the bar, which may hang past it. DESIGN.md §6.
+    /// stay covered, and down to the bottom of the bar, which may hang past it.
     public func strip(on display: DisplayInfo) -> DisplayInfo {
         var display = display
         let bar = bar(for: display)?.height(on: display) ?? Double(display.menuBarHeight)
@@ -86,20 +86,19 @@ public struct BarConfig: Sendable, Equatable {
     /// menu bar's strip on a notched display, where the app sits below the notch, or on any
     /// display while macOS keeps the menu bar over full screen apps (`menuBarStays`). Elsewhere
     /// the app has the whole screen. The strip is as tall as the menu bar's own window, which
-    /// is where the app's top edge was measured. DESIGN.md §6.
+    /// is where the app's top edge was measured.
     public func fitsAboveFullscreenApp(on display: DisplayInfo, menuBarStays: Bool) -> Bool {
         guard display.notch != nil || menuBarStays else { return false }
         return height(on: display) <= Double(display.menuBarWindowHeight ?? display.menuBarHeight)
     }
 
     /// Whether the bar splits around a real notch on `display`, as layout does: there is one,
-    /// and the bar avoids it. Such a bar wears `notched`. DESIGN.md §6.
+    /// and the bar avoids it. Such a bar wears `notched`.
     public func avoidsNotch(on display: DisplayInfo) -> Bool {
         notch == .avoid && (display.notch?.width ?? 0) > 1
     }
 }
 
-/// The probe's knobs, moved into config. DESIGN.md §8.
 public struct HoleConfig: Sendable, Equatable {
     public init() {}
 
@@ -116,7 +115,6 @@ public enum HoleClick: String, Sendable, Equatable {
 }
 
 /// What holding Option over a bar does, which decides what the bar is the rest of the time.
-/// DESIGN.md §8.
 public enum OptionRole: String, Sendable, Equatable, CaseIterable {
     /// The bar is a lens onto the real menu bar, and Option makes it bario's: the hole eases
     /// shut and the bar takes the pointer.
@@ -133,7 +131,7 @@ public enum NotchPolicy: String, Sendable, Equatable, CaseIterable {
 }
 
 /// What a bar does while Spaces slide: entering or leaving a full screen app, swiping between
-/// desktops. DESIGN.md §6.
+/// desktops.
 public enum BarPlacement: String, Sendable, Equatable, CaseIterable {
     /// On every Space, as the menu bar is, so it slides away with the desktop and comes back
     /// with it.
@@ -143,7 +141,7 @@ public enum BarPlacement: String, Sendable, Equatable, CaseIterable {
     case fixed
 }
 
-/// Whether a bar shows over a native full screen app. DESIGN.md §6.
+/// Whether a bar shows over a native full screen app.
 public enum FullscreenPolicy: String, Sendable, Equatable, CaseIterable {
     case hide
     /// Shown only where the app leaves the bar room, so it never covers the app: beside the
@@ -154,7 +152,7 @@ public enum FullscreenPolicy: String, Sendable, Equatable, CaseIterable {
     case show
 }
 
-/// When a `notch` marker splits the bar. DESIGN.md §6.
+/// When a `notch` marker splits the bar.
 public enum NotchMarker: String, Sendable, Equatable {
     /// At the notch on a notched display and at the screen's centre on any other, so one
     /// config keeps its two halves apart on both.
@@ -164,7 +162,7 @@ public enum NotchMarker: String, Sendable, Equatable {
 }
 
 /// A named condition over the state store and time. While it holds, the bar wears its name as
-/// a class and items shown `when` it appear; DESIGN.md §6.
+/// a class and items shown `when` it appear.
 public struct ModeConfig: Sendable, Equatable {
     public var name: String
     /// On while any of these paths holds a truthy value.

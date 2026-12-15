@@ -1,7 +1,7 @@
 import CoreGraphics
 
 /// A key and the modifiers held with it, as `on-click="key fn+n"` writes it: for a click whose
-/// job is a keyboard shortcut the system already has. DESIGN.md §8.
+/// job is a keyboard shortcut the system already has.
 ///
 /// Keys are named by where they sit on a US keyboard, because a virtual key code is a place, not
 /// a character: `cmd+z` is the key left of X whatever layout is active. The system's own
@@ -108,9 +108,8 @@ public struct KeyChord: Sendable, Equatable, CustomStringConvertible {
         return events
     }
 
-    /// Sends the chord to whatever has keyboard focus, as if typed. It takes Accessibility
-    /// permission: without it the events vanish without an error, which is why the caller checks
-    /// `CGPreflightPostEventAccess` first.
+    /// Sends the chord to whatever has keyboard focus, as if typed. Without Accessibility
+    /// permission the events vanish without an error.
     public func post() {
         for event in events(source: CGEventSource(stateID: .hidSystemState)) {
             event.post(tap: .cghidEventTap)
@@ -144,8 +143,7 @@ public struct KeyChordError: Error, CustomStringConvertible, Equatable {
 }
 
 /// The modifier keys held, as bario keeps them at the root of the store, so a template can say
-/// `if "/modifiers.option" { … }` and an open menu that read them renders again when they change
-///.
+/// `if "/modifiers.option" { … }` and an open menu that read them renders again when they change.
 public struct ModifierKeys: Sendable, Equatable {
     public static let storeKey = "modifiers"
 

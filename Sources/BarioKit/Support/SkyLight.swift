@@ -4,7 +4,7 @@ import AppKit
 /// holding a window still while Spaces slide past, telling which displays a native full screen
 /// app has, and hearing one start to zoom in. Each call is looked up when it is first wanted, so
 /// nothing links against SkyLight, and a macOS without them gets a bar that rides its Space and
-/// never thinks it is over a full screen app. DESIGN.md §6.
+/// never thinks it is over a full screen app.
 @MainActor
 enum SkyLight {
     private typealias MainConnection = @convention(c) () -> Int32

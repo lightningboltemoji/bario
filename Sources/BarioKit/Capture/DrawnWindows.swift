@@ -7,7 +7,7 @@ import CoreGraphics
 /// pictures getting there. Through that half second the window server's list is exact and
 /// useless: it says where the windows are, behind a cover, and the bar casts their shadows
 /// there, while the desktop the bar continues shows them somewhere else. A source that knows
-/// where they are drawn says so, and its word stands in for the list's. DESIGN.md §7.
+/// where they are drawn says so, and its word stands in for the list's.
 ///
 /// **Spelled in the window server's own terms**, so the source needs to know nothing about
 /// bario and bario nothing about the source: what `CGWindowListCopyWindowInfo` would say of the

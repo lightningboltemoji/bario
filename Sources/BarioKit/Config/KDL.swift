@@ -2,7 +2,7 @@ import Foundation
 
 // A KDL 2.0 reader, written here rather than taken as a dependency because the error
 // messages are the product: every value keeps the line and column it came from so the config
-// layer above can point at it. See .agents/knowledge/02-config-kdl.md for the dialect.
+// layer above can point at it.
 
 public struct KDLPosition: Sendable, Hashable, CustomStringConvertible {
     public var line: Int
@@ -120,8 +120,6 @@ extension KDLNode {
     }
 
     /// The canonical KDL → JSON mapping, which is how every module receives its options.
-    /// Properties and children become object keys; arguments become `args`, unless the node
-    /// is nothing but arguments, in which case it simplifies to the value or to an array.
     public var json: JSONValue {
         if properties.isEmpty && children.isEmpty {
             switch arguments.count {
@@ -321,8 +319,8 @@ private struct KDLLexer {
             throw KDLError("unexpected \(c)", at: start)
         }
         if let number = try KDLLexer.number(word, at: start) { return .value(.number(number)) }
-        // The documented deviation: KDL 2.0 reserves these bare, but DESIGN.md's example
-        // config writes `hidden-until-set=true`, so they keep their v1 meaning here.
+        // The one deviation from KDL 2.0, which reserves these bare: they keep their v1
+        // meaning, so `hidden-until-set=true` works.
         switch word {
         case "true": return .value(.bool(true))
         case "false": return .value(.bool(false))

@@ -1,11 +1,5 @@
 import Foundation
 
-/// The key/value tree modules and external processes write into. One `JSONValue` object,
-/// addressed by the same dotted paths the socket uses (`battery`, `battery.pct`).
-///
-/// The store also remembers which paths each item's last render read, so a write invalidates
-/// exactly the items that depend on it. That is what makes "renders are cached" true, and
-/// what keeps hover, animation and the hole from ever calling a module. DESIGN.md §3.
 public actor StateStore {
     private var root: JSONValue = .object([:])
     /// item name → the absolute paths its last render touched.
@@ -42,7 +36,6 @@ public actor StateStore {
         path.isEmpty ? root : root.value(at: path)
     }
 
-    /// A snapshot that records what a render reads.
     public func reader(for item: String) -> StateReader {
         StateReader(root: root, item: item, version: version)
     }
@@ -155,8 +148,7 @@ public actor StateStore {
         return pending
     }
 
-    /// Called whenever a write invalidates something. The host hops to the main actor and
-    /// re-renders exactly those items.
+    /// Called with the items a write invalidates, whenever one does.
     public func onDirty(_ handler: @escaping @Sendable (Set<String>) -> Void) {
         dirtyHandler = handler
         if !pending.isEmpty {
@@ -168,8 +160,7 @@ public actor StateStore {
 
     // MARK: - Subscriptions
 
-    /// `state:battery.*`-style watching, the same mechanism the socket's `subscribe` and a
-    /// WASM module's `subscribe` use.
+    /// `state:battery.*`-style watching.
     public func changes(matching pattern: String) -> AsyncStream<StateChange> {
         let topic = TopicPattern(pattern)
         let id = UUID()
@@ -228,8 +219,8 @@ public struct StateChange: Sendable, Hashable {
     public var value: JSONValue
 }
 
-/// A glob over dotted paths: `battery`, `battery.*`, `*`. Used by state subscriptions and,
-/// from increment 10, by the socket's topics.
+/// A glob over dotted paths: `battery`, `battery.*`, `*`, for state subscriptions and the
+/// socket's topics.
 public struct TopicPattern: Sendable, Hashable {
     public var pattern: String
 
@@ -267,7 +258,6 @@ public final class StateReader: @unchecked Sendable {
         self.version = version
     }
 
-    /// This item's own subtree.
     public var own: JSONValue {
         record(item)
         return root.value(at: item) ?? .object([:])
@@ -278,8 +268,8 @@ public final class StateReader: @unchecked Sendable {
         value(path)
     }
 
-    /// A path inside this item's subtree, or with a leading `/`, anywhere in the store
-    ///: `{/volume.fraction}` in a control centre's menu.
+    /// A path inside this item's subtree, or with a leading `/`, anywhere in the store:
+    /// `{/volume.fraction}` in a control centre's menu.
     public func value(_ path: String) -> JSONValue? {
         if path.hasPrefix("/") { return global(String(path.dropFirst())) }
         let absolute = path.isEmpty ? item : "\(item).\(path)"

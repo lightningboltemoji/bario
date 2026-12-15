@@ -4,9 +4,6 @@ import Foundation
 /// system's own, each with its picture as the menu bar shows it, for a menu to show as a grid.
 /// Choosing one presses the real item, whose own menu or window opens where macOS puts it.
 ///
-/// Read when the menu opens and not otherwise (`preparesMenu`), plus once at start, so a
-/// closed menu costs nothing.
-///
 /// State: `items`, in the menu bar's order, each with `id`, `name`, `app`, `bundle-id`,
 /// `title`, `description`, `icon` (an image file or a symbol), `kind` (`template`, a picture
 /// in one colour to draw as a mask; `colour`; `app`, the app's icon for an item with no picture;
@@ -32,8 +29,6 @@ public actor MenuExtrasModule: Module {
             .appendingPathComponent("bario/menu-extras/\(context.item)", isDirectory: true)
     }
 
-    /// The menu bario shows for these when the config has none. Copy it into an item's
-    /// `menu { … }` to change it, or to put it above something else.
     public static let defaultMenuKDL = """
     each "lines" {
       row class="extras" {

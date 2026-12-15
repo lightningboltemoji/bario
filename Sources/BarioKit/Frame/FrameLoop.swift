@@ -1,19 +1,13 @@
 import AppKit
 
 /// The stages of a frame, in order. An input names the earliest one it affects, and every
-/// later one is implied. DESIGN.md §10.
+/// later one is implied.
 public enum Stage: Sendable {
     case render, style, layout, present, commit
 }
 
-/// The rendering pipeline of DESIGN.md §10, and the one rule it is built on: inputs only
-/// invalidate, and a frame does all the work.
-///
-/// Anything that can change what a bar looks like calls `invalidate`, or sets one of the
-/// inputs below, which invalidates for it. That records what is dirty and asks for a frame;
-/// nothing else builds a scene, starts a transition or touches a layer. A frame renders,
-/// styles, lays out, presents and commits, in that order, and asks for another only while
-/// something is still moving.
+/// The rendering pipeline. Anything that can change what a bar looks like calls `invalidate`,
+/// or sets one of the inputs below, which invalidates for it; only a frame acts on it.
 @MainActor
 public final class FrameLoop {
     public let host: ModuleHost
@@ -36,7 +30,6 @@ public final class FrameLoop {
         }
     }
 
-    /// The modes that are on. One turning on or off restyles every bar.
     public var modes: Set<String> { modeTracker.active }
     let modeTracker: ModeTracker
 
@@ -61,13 +54,13 @@ public final class FrameLoop {
 
     // MARK: - Pointer inputs
 
-    /// Where the pointer is, in screen coordinates.
+    /// In screen coordinates.
     public private(set) var pointer: CGPoint?
     /// The item under the pointer, on a bar that is interactive. Otherwise nothing is hovered.
     public private(set) var hovered: ItemRef?
 
     /// Holding Option over a bar makes it interactive: it closes its hole and takes clicks,
-    /// and its items hover. A bar with `option "reveal"` is the other way round. DESIGN.md §8.
+    /// and its items hover. A bar with `option "reveal"` is the other way round.
     public var optionHeld = false {
         didSet {
             guard optionHeld != oldValue else { return }
@@ -77,7 +70,6 @@ public final class FrameLoop {
         }
     }
 
-    /// The item being pressed.
     public var pressed: ItemRef? {
         didSet {
             guard pressed != oldValue else { return }
@@ -102,7 +94,6 @@ public final class FrameLoop {
 
     /// Whether macOS keeps the menu bar over full screen apps, so they leave its strip clear on
     /// every display and not only beside a notch: what `fullscreen "if-room"` decides from.
-    /// DESIGN.md §6.
     public var menuBarStaysInFullscreen = false {
         didSet { if menuBarStaysInFullscreen != oldValue { invalidate(.present) } }
     }
@@ -115,8 +106,8 @@ public final class FrameLoop {
 
     /// The menu that is open, if any. One at a time, as the menu bar's own.
     public private(set) var menu: Menu?
-    /// The submenus open below it, one per level, each hanging from a row of the one before
-    ///. They close with it.
+    /// The submenus open below it, one per level, each hanging from a row of the one before.
+    /// They close with it.
     public private(set) var submenus: [Menu] = []
     /// The root and its submenus, outermost first.
     public var openMenus: [Menu] { (menu.map { [$0] } ?? []) + submenus }
@@ -127,8 +118,7 @@ public final class FrameLoop {
     /// for by a click that turns out to have nothing closes the open menu, as a click outside it
     /// would; one the pointer moving onto an item asked for leaves it be.
     public private(set) var pendingMenu: (item: String, anchor: ItemRef, hovering: Bool)?
-    /// Makes the window a menu is shown in, on a display. The controller's makes a panel; a
-    /// test's records.
+    /// Makes the window a menu is shown in, on a display.
     public var makeMenuSurface: ((DisplayInfo) -> any MenuSurface)?
     /// Makes a submenu's window, which never takes the keys from the root's. Without it, a
     /// submenu's is made as a menu's.
@@ -149,7 +139,7 @@ public final class FrameLoop {
     public var revealDeadline = 1.0
     /// A backdrop for a bar whose capture has not come back by the deadline.
     public var standIn: ((Bar) -> CGImage?)?
-    /// How many frames have run, for tests and for the curious.
+    /// How many frames have run, for tests.
     public private(set) var frameCount = 0
     /// Told what each frame did, for `--trace-frames`.
     public var trace: ((String) -> Void)?
@@ -273,7 +263,6 @@ public final class FrameLoop {
         bar.fullscreen = fullscreen
         bars.append(bar)
         scheduler.after(revealDeadline) { [weak self, weak bar] in
-            // A bar that made its first frame in time has nothing to wait for.
             guard let self, let bar, !bar.isReady, self.bars.contains(where: { $0 === bar }) else { return }
             bar.deadlinePassed = true
             if bar.backdrop.image == nil, let image = self.standIn?(bar) {
@@ -338,9 +327,9 @@ public final class FrameLoop {
 
     // MARK: - The wallpaper
 
-    /// A new measurement of one display's wallpaper. One identical to the
-    /// last is not new, and returns false. A new one restyles that bar and no other, and goes
-    /// into the store under `wallpaper`.
+    /// A new measurement of one display's wallpaper. One identical to the last is not new, and
+    /// returns false. A new one restyles that bar and no other, and goes into the store under
+    /// `wallpaper`.
     @discardableResult
     public func setPalette(_ palette: Palette, for id: CGDirectDisplayID) -> Bool {
         guard let bar = bars.first(where: { $0.id == id }) else { return false }
@@ -473,14 +462,12 @@ public final class FrameLoop {
         if let next, next.item != previous?.item { switchMenu(to: next) }
     }
 
-    /// The control under a point on a bar, inside the item there.
     private func control(at point: CGPoint, in hit: (bar: Bar, item: SceneItem)) -> (path: [Int], node: SceneNode)? {
         let frame = hit.bar.surface.frame
         let local = CGPoint(x: point.x - frame.minX, y: point.y - frame.minY)
         return hit.item.content?.control(at: local).map { (path: $0.0, node: $0.1) }
     }
 
-    /// What is under a point on a bar: the item, and the control in it if there is one.
     public func target(at point: CGPoint) -> (bar: Bar, item: SceneItem, control: (path: [Int], node: SceneNode)?)? {
         guard let hit = item(at: point) else { return nil }
         return (hit.bar, hit.item, control(at: point, in: hit))
@@ -562,21 +549,19 @@ public final class FrameLoop {
         requestFrame()
     }
 
-    /// Close whatever is open below `menu`.
     private func retireSubmenus(below menu: Menu) {
         guard let index = openMenus.firstIndex(where: { $0 === menu }) else { return }
         retireSubmenus(from: index)
     }
 
-    /// The submenu open below `menu`, if any.
     public func submenu(of menu: Menu) -> Menu? {
         guard let index = openMenus.firstIndex(where: { $0 === menu }), index < submenus.count else { return nil }
         return submenus[index]
     }
 
     /// Open the submenu `row` carries in `parent`, beside it, in place of whatever was open below
-    /// `parent`. Its content is already there, in its parent's render, so it
-    /// is laid out at the next frame.
+    /// `parent`. Its content is already there, in its parent's render, so it is laid out at the
+    /// next frame.
     public func openSubmenu(from parent: Menu, row: [Int]) {
         guard !parent.isClosing, let root = menu, let index = openMenus.firstIndex(where: { $0 === parent })
         else { return }
@@ -678,8 +663,8 @@ public final class FrameLoop {
 
     /// The control under the pointer, in whichever open menu it is over, hovers; the others let
     /// go of theirs, and a row whose submenu is open stays lit as `:open`. Hovering a row with a
-    /// submenu opens it, and another control closes it, unless the pointer is on its way to it
-    ///. Off every panel, what is open stays open.
+    /// submenu opens it, and another control closes it, unless the pointer is on its way to it.
+    /// Off every panel, what is open stays open.
     private func updateMenuHover() {
         let moved = pointerMovedSinceHover
         pointerMovedSinceHover = false
@@ -1002,16 +987,13 @@ public final class FrameLoop {
         let dirty = self.dirty
         self.dirty = Dirty()
 
-        // 1. Render. Never waited on: each render reports back when it finishes.
+        // Never waited on: each render reports back when it finishes.
         host.startRenders()
 
-        // 2. Style and lay out whatever is dirty.
         let laidOut = styleAndLayout(dirty, at: now)
 
-        // 3 and 4. Present every bar at this timestamp, and commit the ones that changed. A
-        // renderer that asked for a frame while it drew is drawn again in the next one, at the
-        // display's rate, for as long as it keeps asking: its bar is committed again, and not
-        // laid out.
+        // A renderer that asked for a frame while it drew is drawn again in the next one, for
+        // as long as it keeps asking: its bar is committed again, and not laid out.
         var committed: [CommitReport] = []
         var drawing = false
         for bar in bars {
@@ -1028,9 +1010,9 @@ public final class FrameLoop {
         updatePointerTarget()
         inFrame = false
 
-        // 5. Continue or stop. Whatever this frame invalidated itself — a renderer asking to be
-        // drawn again, hover changing under a pointer standing still — waits for the next
-        // refresh, so no frame can feed the next one faster than the display shows them.
+        // Whatever this frame invalidated itself — a renderer asking to be drawn again, hover
+        // changing under a pointer standing still — waits for the next refresh, so no frame can
+        // feed the next one faster than the display shows them.
         let next: String
         if drawing || menusMoving || bars.contains(where: \.moving) || !self.dirty.isEmpty {
             framePending = true
@@ -1090,7 +1072,6 @@ public final class FrameLoop {
             let scene = layout.layout(styled, on: bar.display)
             warnSqueezed(scene, on: bar)
 
-            // A bar that is not on screen has nothing on screen to ease from.
             bar.animator.retarget(scene, at: now, animated: bar.isVisible)
             laidOut.insert(bar.id)
         }
@@ -1117,9 +1098,6 @@ public final class FrameLoop {
             return nil
         }
 
-        // The first frame worth showing: every item has rendered once, however that went,
-        // and there is a photograph to show them on, and a palette to colour them with if
-        // anything asks for one. Or the deadline, with what there is.
         if !bar.isReady, bar.deadlinePassed
             || (bar.backdrop.image != nil && hasRendered(bar) && (bar.paletteLooked || !wantsPalette)) {
             bar.isReady = true

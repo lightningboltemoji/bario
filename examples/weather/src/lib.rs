@@ -1,4 +1,4 @@
-//! The worked example from DESIGN.md §5 and §11: a weather bubble.
+//! A weather bubble.
 //!
 //! It reads `city` and `units` from its config, fetches from wttr.in on each poll through the
 //! gated `http` import, writes what it found into the store, and renders from the store. That

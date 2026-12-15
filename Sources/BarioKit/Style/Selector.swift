@@ -43,7 +43,6 @@ public struct Selector: Sendable, Hashable {
     /// Whether it matches only a menu or something in one: a `menu` is in its chain.
     public var isInMenu: Bool { parts.contains { $0.type == "menu" } }
 
-    /// CSS specificity: ids, then classes and pseudo-classes, then types.
     public var specificity: Specificity {
         var s = Specificity(ids: 0, classes: 0, types: 0)
         for part in parts {

@@ -1,7 +1,7 @@
 import Foundation
 
 /// A WASM module as a bario module: one instance on its own actor, with the host imports
-/// wired to this item's subtree of the store. DESIGN.md §5.
+/// wired to this item's subtree of the store.
 public actor WasmModule: Module {
     private let context: ModuleContext
     private let path: String
@@ -142,10 +142,9 @@ public actor WasmModule: Module {
     /// the same instance at once, and the guest's allocator corrupts itself.
     ///
     /// The engine interrupts a guest that runs past its budget, but not a host import it is
-    /// waiting in — `http`, `exec`, a `get` — so the wait is abandoned at the same budget too
-    /// (.agents/knowledge/13-wasm.md). A call that overran discards its instance before the
-    /// queue moves on: an import still running in it finishes alone, and the next call gets a
-    /// fresh one.
+    /// waiting in — `http`, `exec`, a `get` — so the wait is abandoned at the same budget too.
+    /// A call that overran discards its instance before the queue moves on: an import still
+    /// running in it finishes alone, and the next call gets a fresh one.
     private func run(_ name: String, _ payload: JSONValue, budget: Double) async throws -> JSONValue? {
         let previous = queue
         let call = Task { () async throws -> JSONValue? in
@@ -183,7 +182,7 @@ public actor WasmModule: Module {
 
     }
 
-    /// Whether the module asked to be drawn again on the next display link tick (§9).
+    /// Whether the module asked to be drawn again on the next display link tick.
     public func takeFrameRequest() -> Bool {
         defer { wantsFrame = false }
         return wantsFrame

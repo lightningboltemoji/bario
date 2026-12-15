@@ -2,7 +2,7 @@ import Foundation
 
 /// A Unix domain socket carrying newline-delimited JSON. POSIX sockets on a dispatch queue
 /// rather than Network.framework: a listener, an accept source and one read source per
-/// connection is all this needs, and the framing stays honest. DESIGN.md §4.
+/// connection is all this needs, and the framing stays honest.
 public final class SocketServer: @unchecked Sendable {
     public typealias Handler = @Sendable (SocketRequest) async -> SocketReply
 
@@ -141,7 +141,6 @@ public final class SocketServer: @unchecked Sendable {
         connection.resume()
     }
 
-    /// Send an event to every connection that subscribed to a matching topic.
     public func broadcast(_ event: SocketEvent) {
         lock.lock()
         let open = Array(connections.values)

@@ -2,8 +2,6 @@ import AppKit
 import Testing
 @testable import BarioKit
 
-/// Palettes as a style input: `wallpaper()` substituted by the cascade, and the
-/// frame loop restyling, waiting and publishing for them.
 @Suite("wallpaper() in the stylesheet")
 struct WallpaperStyleTests {
     /// Orange is the vibrant slot and the seed; the rest is a dull blue-grey.

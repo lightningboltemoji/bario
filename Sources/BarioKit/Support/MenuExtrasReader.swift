@@ -11,9 +11,9 @@ import UniformTypeIdentifiers
 /// Measured on macOS 27: each app's items are its `AXExtrasMenuBar`'s children; the system's own
 /// (Wi‑Fi, Battery, Control Center, Clock) are `MenuBarAgent`'s, each an `AXHostingView` group
 /// around the item. Asking all 70-odd running apps takes ~130 ms the first time, the messages
-/// to each app being set up then, and ~3 ms after. No item has a window of its own any more:
-/// the window server draws them all into one window per display, layer 24, titled "Menubar",
-/// which ScreenCaptureKit photographs whatever covers it, in ~30 ms with its listing.
+/// to each app being set up then, and ~3 ms after. No item has a window of its own: the window
+/// server draws them all into one window per display, layer 24, titled "Menubar", which
+/// ScreenCaptureKit photographs whatever covers it, in ~30 ms with its listing.
 enum MenuExtrasReader {
     /// Each message to an app, which is waited on.
     static let timeout: Float = 0.1

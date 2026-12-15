@@ -1,11 +1,10 @@
 import CoreGraphics
 
-/// The layout stage (DESIGN.md §6, §10): measure a styled bar, split it at the notch, drop
-/// what does not fit, then one flex pass per row. Renderers measure here; they draw at commit,
-/// where a drawing is kept per node and asked for again only when its inputs change.
+/// The layout stage: measure a styled bar, split it at the notch, drop what does not fit, then
+/// one flex pass per row.
 public struct BarLayout: Sendable {
     public var metrics: any Metrics
-    /// Node types registered by renderer modules (DESIGN.md §9.2), which measure here.
+    /// Node types registered by renderer modules.
     public var renderers: RendererHost?
     /// `raster` nodes' pixels, read when a bar is laid out.
     public var rasters: RasterCache
@@ -89,8 +88,6 @@ public struct BarLayout: Sendable {
         var config: ItemConfig { item.config }
     }
 
-    /// An item's natural size is its content plus padding plus border, clamped by `width`,
-    /// `min-width` and `max-width`. A spacer has no content and no box, only the clamps.
     private func measure(_ item: StyledItem) -> Measured {
         var measured = Measured(item: item, node: nil, children: [], natural: .zero)
         let style = item.style
@@ -174,8 +171,8 @@ public struct BarLayout: Sendable {
         }
 
         // A node's margin is room around it, and not part of its frame: placing it takes the
-        // margin back off (`place(_:in:)`), so its background, its leaf and its hit area all stop
-        // at its own edge. It is what spaces a menu's separators.
+        // margin back off, so its background, its leaf and its hit area all stop at its own
+        // edge. It is what spaces a menu's separators.
         size.width += style.padding.horizontal
         // `width`, `min-width` and `max-width` size a node's box as they do an item's: a column
         // of a menu's glyphs, all one width, keeps the sliders beside them in line.
@@ -196,7 +193,7 @@ public struct BarLayout: Sendable {
     /// near it.
     private func splitPoint(_ items: [Measured], markerAt marker: Int?, notch: CGRect,
                             in content: CGRect, gap: Double) -> (index: Int, straddlingSpacer: Measured?) {
-        // An explicit marker is the predictable option, and the docs recommend it.
+        // An explicit marker is the predictable option.
         if let marker { return (min(marker, items.count), nil) }
 
         let widths = Flex.solve(items.map(flexItem), available: content.width, gap: gap)

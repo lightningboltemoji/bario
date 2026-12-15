@@ -1,8 +1,8 @@
 import AppKit
 
-/// The daemon: config and stylesheet in, one cover window per display out. Everything here is
-/// an input to the frame loop, which does all the drawing (DESIGN.md §10). This file turns
-/// AppKit, the socket and the file watcher into those inputs, and nothing else.
+/// The daemon: config and stylesheet in, one cover window per display out. This file turns
+/// AppKit, the socket and the file watcher into inputs to the frame loop, which does all the
+/// drawing, and does nothing else.
 @MainActor
 public final class BarController: NSObject, NSApplicationDelegate {
     private let options: RunOptions
@@ -25,15 +25,12 @@ public final class BarController: NSObject, NSApplicationDelegate {
     /// An event has asked for a capture since the last one, which is then looked at again
     /// whatever it finds. See `captureBackdrops`.
     private var lookAgain = false
-    /// Reads Option while the pointer rests on a bar, for when no key event says it changed.
     private var modifierPoll: Timer?
     private var watchers: [FileWatcher] = []
     private var wallpaperWatcher: FileWatcher?
-    /// Photographs each display's wallpaper for its palette, or reads the file.
     private let paletteCapture = PaletteCapture()
     /// What each display's palette was last measured from: an image identical to it is not new.
     private var paletteImages: [CGDirectDisplayID: CGImage] = [:]
-    /// Follows the windows whose shadows fall into the bars.
     private let shadows = ShadowWatcher()
     /// Displays a full screen app has started zooming into, and when, until its Space is
     /// current. See `zoomStarted`.
@@ -50,8 +47,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
     private var menuPress: (menu: Menu, path: [Int], dragging: Bool)?
     /// The modifier keys as last written to the store.
     private var modifiers: ModifierKeys?
-    /// A slider's newest value not yet sent, and whether one is on its way: one `on-change` in
-    /// flight at a time, the newest value next.
+    /// A slider's newest value not yet sent, and whether one is on its way. See `send`.
     private var pendingChange: (action: Action, item: String, value: Double, anchor: ItemRef)?
     private var changing = false
 
@@ -111,7 +107,6 @@ public final class BarController: NSObject, NSApplicationDelegate {
         startMenuBarItem()
         printBanner()
 
-        // `killall -HUP bario` re-reads the config and re-photographs the desktop.
         signal(SIGHUP, SIG_IGN)
         let hup = DispatchSource.makeSignalSource(signal: SIGHUP, queue: .main)
         hup.setEventHandler { [weak self] in
@@ -309,7 +304,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
     /// lands, half a second on, and the zoom is drawn over every window meanwhile, the bar
     /// included. A bar that waited for the Space would come back from under the zoom and only
     /// then go; this way it goes under the zoom, and a bar that stays has its `fullscreen` look
-    /// by the time the app is there. DESIGN.md §6.
+    /// by the time the app is there.
     private func zoomStarted(into space: UInt64) {
         let displays = SkyLight.displays(withFullscreenSpace: space,
                                          among: NSScreen.screens.compactMap(\.displayID))
@@ -364,8 +359,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
         Task { await store.replace(next.json, at: ModifierKeys.storeKey) }
     }
 
-    /// Whether a cover takes the pointer's events is the frame loop's decision: only while
-    /// Option is held over it, or, under `option "reveal"`, while it is not.
+    /// Whether a cover takes the pointer's events is the frame loop's decision.
     private func pointerMoved() {
         let mouse = NSEvent.mouseLocation
         loop.pointerMoved(to: mouse)
@@ -432,15 +426,9 @@ public final class BarController: NSObject, NSApplicationDelegate {
     ///
     /// The desktop tends to change over a moment rather than at once — a wallpaper fading in,
     /// an aerial slowing to a stop — and the event that says so comes at the start, or before
-    /// it: `screenIsUnlocked` comes about 0.3s before the lock screen's wallpaper goes. So a
-    /// capture for an event is followed by another a second later whatever it found, and a
-    /// capture that found something new by another, until one finds the desktop holding
+    /// it. So a capture for an event is followed by another a second later whatever it found,
+    /// and a capture that found something new by another, until one finds the desktop holding
     /// still, or ten in a row have not.
-    ///
-    /// Nothing is photographed while the screen is locked. WallpaperAgent shows the lock
-    /// screen's wallpaper in a window of its own below normal level, which the capture filter
-    /// would take for the desktop, and the bars are hidden behind the lock screen anyway.
-    /// Unlocking captures again.
     ///
     /// Each display's palette is measured in the same round, after its strip: for an event,
     /// and whenever the strip came back new.
@@ -532,10 +520,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
 
     // MARK: - Events
 
-    /// An item's events go to three places at once, which is what keeps the tiers equivalent:
-    /// the module, socket subscribers, and the item's own shortcut. DESIGN.md §8. A control
-    /// inside the item takes the event instead of the item's shortcut. A click does what its
-    /// shortcut says and nothing more: an item's menu opens only for `on-click="menu"`.
+    /// A control inside the item takes the event instead of the item's shortcut.
     private func handle(_ event: BarEvent, on display: CGDirectDisplayID) {
         server?.broadcast(event.socketEvent)
         guard let name = event.item else {
@@ -573,14 +558,11 @@ public final class BarController: NSObject, NSApplicationDelegate {
         return true
     }
 
-    /// The control at a path in an item on a bar, as it is on screen.
     private func control(at path: [Int], in item: String, on display: CGDirectDisplayID) -> SceneNode? {
         loop.bars.first { $0.id == display }?.presentation?.scene.allItems
             .first { $0.name == item }?.content?.node(at: path)
     }
 
-    /// A control used: clicked, right-clicked or scrolled, on a bar or in a menu. A slider
-    /// clicked jumps to where it was clicked, and scrolled moves with the wheel.
     private func use(_ control: SceneNode, path: [Int], kind: BarEvent.Kind, item: String, anchor: ItemRef,
                      payload: JSONValue, confined: Bool, at local: CGPoint, delta: CGPoint = .zero) {
         if case .slider(let meter) = control.kind, let change = control.actions.change,
@@ -627,7 +609,6 @@ public final class BarController: NSObject, NSApplicationDelegate {
 
     // MARK: - Menus
 
-    /// A menu's window, for the root (which takes the keys) or a submenu (which never does).
     private func menuPanel(on display: DisplayInfo, takesKeys: Bool) -> MenuPanel {
         let panel = MenuPanel(screen: NSScreen.screens.first { $0.displayID == display.displayID },
                               takesKeys: takesKeys)
@@ -721,7 +702,6 @@ public final class BarController: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// A slider in an open menu, dragged to a point.
     private func slide(_ menu: Menu, path: [Int], to point: CGPoint, confined: Bool) {
         guard let value = menu.value(of: path, at: point),
               let node = menu.presentation?.scene.items.first?.content?.node(at: path),
@@ -759,9 +739,6 @@ public final class BarController: NSObject, NSApplicationDelegate {
         handle(event, on: hit.bar.id)
     }
 
-    /// A key while a menu is open: Escape closes it, ↑ and ↓ move between the controls of the menu
-    /// the keys are in, → opens the submenu of the one they are on and ← goes back out of it, and
-    /// Return chooses it, or opens its submenu.
     private func menuKey(_ key: String) {
         guard loop.menu != nil else { return }
         switch key {
@@ -845,7 +822,6 @@ public final class BarController: NSObject, NSApplicationDelegate {
         case .send(let target, let name, let args):
             await host.deliver(ModuleEvent(name: name, payload: merged(args, with: payload)), to: target)
         case .module(let name, let args):
-            // Not a verb bario knows: the module decides what it means.
             await host.deliver(ModuleEvent(name: name, payload: merged(args, with: payload)), to: item)
         }
     }
@@ -917,7 +893,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
 
         // Native processes hand over their surfaces through a Mach port, since that is the
         // only thing an IOSurface crosses processes as; they say which one they drew over the
-        // socket. DESIGN.md §9.3.
+        // socket.
         do {
             surfaceListener = try SurfaceListener(surfaces: loop.surfaces)
             note("  surfaces: \(SurfaceListener.defaultService())")
@@ -950,7 +926,6 @@ public final class BarController: NSObject, NSApplicationDelegate {
             }
         }
 
-        // Every state change is published to the socket, and to the modules that asked for it.
         let store = host.store
         stateFeed = Task { [weak server, weak self] in
             for await change in await store.changes(matching: "*") {
@@ -999,9 +974,6 @@ public final class BarController: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// One reload path, for the watcher, SIGHUP and the socket. A failure keeps the last good
-    /// theme and says so on the bar. Everything it changes is an input: the stylesheet and
-    /// config invalidate style everywhere, and only modules whose options changed restart.
     public func reload() {
         defer { menuBarItem?.refresh() }
         let next: Theme

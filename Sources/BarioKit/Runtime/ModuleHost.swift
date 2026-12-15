@@ -1,14 +1,15 @@
 import CoreGraphics
 import Foundation
 
-/// Gives up on `work` after `seconds` and throws. The abandoned task keeps running — that is
-/// the point: a slow module must not stall paint, and for WASM the instance is torn down
-/// separately (DESIGN.md §5).
 public struct BudgetExceeded: Error, CustomStringConvertible {
     public var seconds: Double
     public var description: String { String(format: "over its %.0fms budget", seconds * 1000) }
 }
 
+/// Gives up on `work` after `seconds` and throws `BudgetExceeded`. The abandoned task keeps
+/// running — that is the point: a slow module must not stall paint, and for WASM the instance
+/// is torn down separately.
+///
 /// With `late`, work that overruns is not cancelled but finishes, and its outcome goes to
 /// `late` instead: for a caller that would still rather have a slow answer than none.
 public func withBudget<T: Sendable>(_ seconds: Double,
@@ -41,18 +42,10 @@ final class OnceFlag: @unchecked Sendable {
     }
 }
 
-/// Owns every module instance, runs their poll timers, and keeps the last good render of
-/// each. A module that throws or overruns keeps its last content and gains `.stale`; it never
-/// takes the bar down. An overrun render that finishes after all still lands, unless a newer
-/// one has. DESIGN.md §3, §5.
-///
-/// This is the render stage of DESIGN.md §10, and the only asynchronous one: a frame starts
-/// renders and never waits for them, and a render that changed something says so, which
-/// invalidates style for its item.
+/// The frame's render stage: a frame starts renders and never waits for them.
 @MainActor
 public final class ModuleHost {
     public let store: StateStore
-    /// Where `emit` and `subscribe` meet, for modules and socket clients alike.
     public let events = EventBus()
 
     /// What one item looks like right now, from the style stage's point of view.
@@ -201,8 +194,6 @@ public final class ModuleHost {
     /// Build instances to match the config, reusing any whose module and options are
     /// unchanged so a stylesheet-only reload never restarts a module. Items are unique by name
     /// across bars: the first definition of a name is the one that runs.
-    ///
-    /// Sources run like any module and never render: they only write state.
     public func load(_ items: [ItemConfig], sources: [ItemConfig] = []) async {
         // One load at a time, or two quick reloads would interleave their retirements.
         let previous = loading
@@ -668,8 +659,7 @@ public final class ModuleHost {
     }
 }
 
-/// The bubble a broken item becomes. DESIGN.md §11: the last good config stays live and the
-/// error is visible on the bar.
+/// The bubble a broken item becomes.
 public actor ErrorModule: Module {
     private let message: String
 
@@ -684,8 +674,7 @@ public actor ErrorModule: Module {
 }
 
 extension Dictionary where Key == String, Value == ModuleHost.ItemState {
-    /// Every item as the bar on `display` sees it. The style stage is handed this, never the
-    /// states themselves, so nothing past it knows that an item can differ from bar to bar.
+    /// Every item as the bar on `display` sees it.
     public func on(_ display: CGDirectDisplayID) -> [String: ModuleHost.ItemState] {
         mapValues { $0.on(display) }
     }

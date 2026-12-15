@@ -76,7 +76,6 @@ struct RoundedRectTests {
         let notched = RoundedRect.path(in: CGRect(x: 0, y: 0, width: 40, height: 40), corners: Corners(10),
                                        shapes: CornerShapes(-.infinity))
         #expect(notched.contains(CGPoint(x: 11, y: 11)) && !notched.contains(CGPoint(x: 9, y: 9)))
-        // Every shape stays inside the rectangle.
         let shapes: [Double] = [-.infinity, -2, -1, 0, 1, 2, 5, .infinity]
         for k in shapes {
             #expect(rect.insetBy(dx: -0.001, dy: -0.001).contains(path(k).boundingBoxOfPath))
@@ -145,7 +144,6 @@ struct PainterTests {
         bar { padding: 0; gap: 20pt; background: none }
         item { padding: 0; background: rgb(0, 0, 255) }
         """)
-        // The gap starts after "a" and is 20pt wide; sample its middle.
         #expect(pixel(image, 0.5, 12).a > 0.9)
         var found = false
         for x in stride(from: 1.0, to: 60.0, by: 1.0) where pixel(image, x, 12).a == 0 { found = true }
@@ -328,7 +326,6 @@ struct PainterTests {
             var resolver = ColorResolver()
             resolver.current = resolver.resolve(scene.style.color)
             let image = Offscreen.render(scene, backdrop: backdrop, resolver: resolver, scale: 2)!
-            // The darkest pixel in the item's box is the text.
             var darkest = 1.0
             var lightest = 0.0
             for x in stride(from: 1.0, to: 40.0, by: 0.5) {

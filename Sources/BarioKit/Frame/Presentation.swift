@@ -1,7 +1,7 @@
 import CoreGraphics
 
 /// Where the hole is and how strongly it cuts, in the bar's coordinates. A present-stage value:
-/// the lens eases it, and commit makes it the bar's mask. DESIGN.md §8, §10.
+/// the lens eases it, and commit makes it the bar's mask.
 public struct Hole: Sendable, Equatable {
     public var center: CGPoint
     public var radius: Double
@@ -20,7 +20,7 @@ public struct Hole: Sendable, Equatable {
 }
 
 /// One bar as it should look at one instant: the present stage's output, and what commit
-/// brings the bar's layer tree up to. DESIGN.md §10.
+/// brings the bar's layer tree up to.
 public struct Presentation: Sendable {
     public var scene: Scene
     public var hole: Hole

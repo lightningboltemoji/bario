@@ -2,9 +2,8 @@ import Foundation
 import Testing
 @testable import BarioKit
 
-/// The PDKs cannot be compiled here — Rust and the wasi-sdk are not installed — so the ABI
-/// they implement is checked against the host's own list, and proved end to end against the
-/// WAT example, which needs no toolchain at all.
+/// The PDKs need toolchains a test run can't count on, so the ABI they implement is checked
+/// against the host's own list, and proved end to end against the WAT example, which needs none.
 @Suite("PDKs")
 struct PDKTests {
     static let root = URL(fileURLWithPath: #filePath)

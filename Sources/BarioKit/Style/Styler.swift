@@ -1,8 +1,7 @@
 import CoreGraphics
 
-/// The style stage (DESIGN.md §10): every item and content node of one bar, with its resolved
-/// style and no geometry yet. Its inputs are the stylesheet (inside the cascade), each item's
-/// last render, and which item the pointer is over or pressing.
+/// The style stage: every item and content node of one bar, with its resolved style and no
+/// geometry yet.
 public struct Styler: Sendable {
     public var cascade: Cascade
 
@@ -292,7 +291,7 @@ public struct StyledBar: Sendable {
     public var config: BarConfig
     public var style: Style
     /// What the bar transitions from when it comes on screen, and to when it goes off it, if
-    /// the stylesheet says. DESIGN.md §7.
+    /// the stylesheet says.
     public var starting: Style?
     public var leaving: Style?
     /// In config order, without the notch marker.

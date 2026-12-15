@@ -2,7 +2,7 @@ import AppKit
 
 /// When frames happen. The frame loop asks for at most one frame at a time; the scheduler
 /// decides only when it runs. Injected, so the loop is testable with no run loop and no
-/// display at all. DESIGN.md §10.
+/// display at all.
 @MainActor
 public protocol FrameScheduler: AnyObject {
     /// Runs one frame. Set by the frame loop.

@@ -5,8 +5,6 @@ import IOSurface
 import Testing
 @testable import BarioKit
 
-/// Shared surfaces (DESIGN.md §9.3): a pair handed over under a name, `frame`
-/// naming the one just drawn, and a layer that shows it with nothing drawn or copied.
 @Suite("Shared surfaces")
 @MainActor
 struct SurfaceTests {
@@ -153,10 +151,9 @@ struct SurfaceHandOffTests {
             let ports = pair.map { IOSurfaceCreateMachPort($0) }
             defer { ports.forEach { mach_port_deallocate(mach_task_self_, $0) } }
             let (a, b) = (ports[0], ports[1])
-            // Off the main actor, and off the cooperative pool: the hand-off blocks until the
-            // listener answers, and the listener needs a thread to answer on. See Blocking.swift.
-            // It answers from a queue of its own, not the main one, so the timeout is for a
-            // busy machine, not for a backlog of `@MainActor` tests.
+            // Off the cooperative pool (see Blocking.swift). The listener answers from a queue
+            // of its own, not the main one, so the timeout is for a busy machine, not for a
+            // backlog of `@MainActor` tests.
             return await offPool { bario_surfaces_hand_off(service, name, a, b, owner, 30_000) }
         }
 

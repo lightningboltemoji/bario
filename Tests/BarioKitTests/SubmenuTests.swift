@@ -2,8 +2,6 @@ import AppKit
 import Testing
 @testable import BarioKit
 
-/// Submenus and the front app's menus: the content model, style and
-/// placement, the frame loop's chain of menus, and what an app's menu bar becomes.
 @Suite("Submenu content")
 struct SubmenuContentTests {
     func menu(_ kdl: String) throws -> (content: Node?, template: ContentTemplate?) {

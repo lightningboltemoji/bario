@@ -128,10 +128,8 @@ public enum StripSource {
         return SCContentFilter(display: display, including: content.windows.filter { $0.windowLayer < normal })
     }
 
-    /// Photograph what is behind the menu bar. The shadows windows cast up into the strip are
-    /// left out: they reach it only from windows within ~25pt of the bar and change it by a few
-    /// levels, mostly a 1pt line at the window's edge, and following them would mean
-    /// photographing continuously.
+    /// Photograph what is behind the menu bar, without window shadows, which the bar casts
+    /// itself.
     public static func captured(info: DisplayInfo) async throws -> CGImage {
         let filter = try await filter(for: info)
         let config = SCStreamConfiguration()

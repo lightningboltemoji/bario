@@ -1,7 +1,6 @@
 import AppKit
 
 /// One cover window, pinned over one display's menu bar: the surface a bar's frames land on.
-/// Identical in every window-server respect to the probe's, because that part is already right.
 @MainActor
 public final class BarCover: BarSurface {
     public let displayID: CGDirectDisplayID
@@ -64,7 +63,7 @@ public final class BarCover: BarSurface {
 
     /// The window only comes and goes. How the bar does is its layers', which the frame loop
     /// eases from its `@starting-style` once the window is up, and to its `:leaving` style
-    /// before it goes down. DESIGN.md §7.
+    /// before it goes down.
     public func setVisible(_ visible: Bool) {
         guard visible != shown else { return }
         shown = visible

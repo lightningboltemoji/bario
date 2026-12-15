@@ -1,10 +1,10 @@
 import ApplicationServices
 import QuartzCore
 
-/// Reads another app's menu bar through Accessibility, and presses its
-/// items. Every app's menu bar is in its accessibility tree: `AXMenuBar` on the
-/// application, its `AXMenuBarItem`s (the Apple menu first), each holding one `AXMenu` of
-/// `AXMenuItem`s, an item's submenu being its one `AXMenu` child.
+/// Reads another app's menu bar through Accessibility, and presses its items. Every app's menu
+/// bar is in its accessibility tree: `AXMenuBar` on the application, its `AXMenuBarItem`s (the
+/// Apple menu first), each holding one `AXMenu` of `AXMenuItem`s, an item's submenu being its
+/// one `AXMenu` child.
 ///
 /// Measured on macOS 27: the whole tree but the Apple menu is 5–11 ms for Ghostty and Finder;
 /// the Apple menu's Recent Items is the expensive part, and is left out. Calls are synchronous

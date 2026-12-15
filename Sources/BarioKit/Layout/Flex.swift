@@ -1,7 +1,6 @@
 import CoreGraphics
 
 /// The single flex pass, as arithmetic over sizes: no styles, no nodes, no AppKit.
-/// DESIGN.md §6.
 public enum Flex {
     public struct Item: Sendable, Hashable {
         public var natural: Double

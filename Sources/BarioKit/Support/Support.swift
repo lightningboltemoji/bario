@@ -7,8 +7,8 @@ import UniformTypeIdentifiers
 public nonisolated(unsafe) var programName = "bario"
 
 /// Where `note` and `warn` also write, when set. The bar sets it: opened as an app, its stdout
-/// and stderr are /dev/null, and this is what `log show --predicate 'subsystem ==
-/// "zip.tanner.bario"'` reads back afterwards.
+/// and stderr are /dev/null, and this is what `log show`, filtered to its subsystem, reads back
+/// afterwards.
 public nonisolated(unsafe) var systemLog: Logger?
 
 extension NSScreen {
@@ -35,7 +35,7 @@ extension NSScreen {
 
     /// The notch, in screen coordinates, or nil on a display without one. `NSScreen` says
     /// exactly where: the two auxiliary areas are the usable rects and the gap between them
-    /// is the obstacle. DESIGN.md §6.
+    /// is the obstacle.
     @MainActor public var notchFrame: CGRect? {
         guard let left = auxiliaryTopLeftArea, let right = auxiliaryTopRightArea else { return nil }
         let height = safeAreaInsets.top > 0 ? safeAreaInsets.top : menuBarHeight
@@ -47,7 +47,7 @@ extension NSScreen {
 }
 
 /// The system menu bar, where `NSScreen` says nothing. Neither read is an API, and either one
-/// missing errs towards a bar that hides rather than one that covers something. DESIGN.md §6.
+/// missing errs towards a bar that hides rather than one that covers something.
 @MainActor
 public enum MenuBar {
     /// Whether macOS keeps the menu bar over full screen apps, so they leave its strip clear on
@@ -138,7 +138,7 @@ public struct DisplayInfo: Sendable, Hashable {
     /// bar, or the bar's own height where that is taller. See `Config.strip(on:)`.
     public var stripHeight: CGFloat
     /// The system's menu bar on this display, which varies with the display (30pt on most on
-    /// macOS 27, 38–39pt on a notched MacBook) and is not the bar's height. DESIGN.md §6.
+    /// macOS 27, 38–39pt on a notched MacBook) and is not the bar's height.
     public var menuBarHeight: CGFloat
     /// The menu bar's own window, shown or not: what a full screen app leaves clear when it
     /// leaves the menu bar room. nil where the window server has no such window.

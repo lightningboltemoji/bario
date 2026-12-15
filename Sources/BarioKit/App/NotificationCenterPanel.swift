@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-/// Whether Notification Center's panel is out, for a click that would toggle it. DESIGN.md §8.
+/// Whether Notification Center's panel is out, for a click that would toggle it.
 ///
 /// The window server cannot say on its own: one full-screen window at a level of its own holds
 /// the panel and the banners alike, and is on screen for either. What tells them apart is in the
