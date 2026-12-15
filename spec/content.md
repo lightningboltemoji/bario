@@ -5,7 +5,7 @@ What a module hands back, whatever it is written in: a render result, holding a 
 ## Nodes
 
 - A node has exactly one kind key. A kind bario doesn't know is a node type for a renderer module, and its payload is passed to that renderer untouched; with no renderer registered for it, it takes no space.
-- `class` (a string of space-separated names, or a list) and `id` are how the stylesheet addresses a node: `#battery .pct`.
+- `class` (a string of space-separated names, or a list) and `id` are how the stylesheet addresses a node: `#battery .pct`. An `id` is also a node's identity from one render to the next within its item, and only a node with one transitions: give it one, unique in the item, to animate it.
 - A node with `on-click`, `on-right-click`, `on-scroll` or, on a slider, `on-change` is a control: the pointer hits it, it matches `:hover` and `:active`, and its action runs as its item's own would. A slider's `on-change` carries `value`, from 0 to 1.
 - An action is a string. bario's verbs are `exec <shell command>`, `emit <name> [json]`, `set <target> <json>`, `reload`, `key <chord>`, `menu [item]` and `send <item> <verb> [args…]`. Any other first word is delivered to the item's own module as an event of that name, with any further words as `args`. In content a WASM module wrote, every verb but `menu` is delivered back to that module.
 

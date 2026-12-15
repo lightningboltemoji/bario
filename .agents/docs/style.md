@@ -9,6 +9,6 @@
 - **`contrast: auto`** picks light or dark ink per item from the backdrop under it, darkened by any window shadow falling there, because bare text on an invisible bar is the look most people want first.
 - **`transform` is a list of parts, not a matrix.** Each part appears once, they apply as scale, rotations, perspective, then translate about the box's centre whatever order they're written in, and they ease part by part, so a full turn eases through every angle rather than none.
 - **`animation` runs `@keyframes` over `transform` and `opacity` only**, so the window server can run it with no frames from bario. Everything else that moves is a `transition`, run by the frame loop.
-- **`transition: layout …`** is the reserved name for how boxes move and resize, and `all` doesn't include it: a rule easing every colour shouldn't change how the bar shuffles. An item takes its own, else its group's, else the bar's, and `layout 0s` snaps one.
+- **`transition: layout …`** is the reserved name for how boxes move and resize, and `all` doesn't include it: a rule easing every colour shouldn't change how the bar shuffles. An item takes its own, else its group's, else the bar's, and `layout 0s` snaps one. A node with an `id` takes only its own.
 - **`backdrop blur()` and `saturate()` snap** rather than ease, since each distinct value is a filter pass and a cached image.
 - A later sheet's `@keyframes` or `@scheme` of the same name wins, so a socket `style` delta can redefine either.

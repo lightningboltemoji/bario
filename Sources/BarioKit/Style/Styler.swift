@@ -210,6 +210,11 @@ public struct Styler: Sendable {
         let style = cascade.style(for: path, inheriting: parentStyle).style
         var styled = SceneNode(kind: node.kind, style: style, id: node.id, classes: node.classes)
         styled.actions = node.actions
+        // Only a node with an `id` is the same node in the next render, so only one can come and go.
+        if node.id != nil {
+            styled.starting = cascade.startingStyle(for: path, inheriting: parentStyle)
+            styled.leaving = cascade.leavingStyle(for: path, inheriting: parentStyle)
+        }
         switch node.kind {
         case .row(let container), .column(let container):
             let count = container.children.count

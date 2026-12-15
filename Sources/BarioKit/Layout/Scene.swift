@@ -144,6 +144,13 @@ public struct SceneNode: @unchecked Sendable {
     /// A `raster` node's decoded pixels, likewise; or, at commit, what a renderer's `draw`
     /// returned instead of ops.
     public var raster: CGImage?
+    /// What a node with an `id` transitions from when it appears in an item that was already
+    /// there (`@starting-style`), and to when it goes (`:leaving`); nil when the stylesheet says
+    /// nothing, and it snaps.
+    public var starting: Style?
+    public var leaving: Style?
+    /// On its way out: drawn where it was, after the nodes that stayed, out of reach of the pointer.
+    public var isLeaving = false
 
     public init(kind: NodeKind, style: Style, frame: CGRect = .zero,
                 children: [SceneNode] = [], id: String? = nil, classes: [String] = [],

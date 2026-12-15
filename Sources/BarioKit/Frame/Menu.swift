@@ -125,7 +125,7 @@ public enum MenuTarget {
 extension SceneNode {
     /// The innermost control under a point, with its index path from this node.
     func control(at point: CGPoint, path: [Int] = []) -> ([Int], SceneNode)? {
-        guard frame.containsPointer(point) else { return nil }
+        guard !isLeaving, frame.containsPointer(point) else { return nil }
         for (index, child) in children.enumerated().reversed() {
             if let hit = child.control(at: point, path: path + [index]) { return hit }
         }

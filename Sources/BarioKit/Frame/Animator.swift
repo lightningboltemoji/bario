@@ -11,6 +11,9 @@ public struct Animator {
     /// in instead of its own until it has gone or comes back.
     public private(set) var isLeaving = false
     private var ghosts: [String: Ghost] = [:]
+    /// Per item, then per node `id`: the nodes still easing, and those on their way out.
+    private var nodeMotions: [String: [String: Motion]] = [:]
+    private var nodeGhosts: [String: [String: NodeGhost]] = [:]
 
     public init() {}
 
@@ -81,9 +84,20 @@ public struct Animator {
         var parent: String?
     }
 
+    /// A node that has left an item still on the bar, as it was on screen when it went, easing to
+    /// its `:leaving` style. Its frames are relative to its item's centre, and `parent` is the id
+    /// of the node it was in.
+    struct NodeGhost {
+        var node: SceneNode
+        var style: StyleMotion
+        var parent: String?
+    }
+
     public func isMoving(at now: CFTimeInterval) -> Bool {
         bar.isMoving(at: now) || motions.values.contains { $0.isMoving(at: now) }
             || ghosts.values.contains { $0.style.isMoving(at: now) }
+            || nodeMotions.values.contains { $0.values.contains { $0.isMoving(at: now) } }
+            || nodeGhosts.values.contains { $0.values.contains { $0.style.isMoving(at: now) } }
     }
 
     /// With `animated` false, or with nothing before it, the scene is simply taken: a bar that
@@ -95,6 +109,8 @@ public struct Animator {
             bar = StyleMotion()
             isLeaving = false
             ghosts = [:]
+            nodeMotions = [:]
+            nodeGhosts = [:]
             return
         }
 
@@ -105,6 +121,8 @@ public struct Animator {
         leave(old, keeping: after, at: now)
 
         var next: [String: Motion] = [:]
+        var nextNodes: [String: [String: Motion]] = [:]
+        var nextGhosts: [String: [String: NodeGhost]] = [:]
         for (item, layout) in Animator.layoutTransitions(of: scene) {
             // Placed where it belongs rather than grown out of nothing.
             guard let previous = before[item.name] else {
@@ -113,10 +131,16 @@ public struct Animator {
             }
             var motion = motions[item.name] ?? Motion()
             motion.style.retarget(from: previous.style, to: item.style, at: now)
+            // Content arriving for the first time is the item appearing, not resizing, and not
+            // its nodes arriving.
+            let appearing = previous.states.contains(.empty) && !item.states.contains(.empty)
+            if !appearing {
+                let (nodes, leaving) = retargetNodes(of: item, from: previous, at: now)
+                if !nodes.isEmpty { nextNodes[item.name] = nodes }
+                if !leaving.isEmpty { nextGhosts[item.name] = leaving }
+            }
 
             if previous.frame != item.frame {
-                // Content arriving for the first time is the item appearing, not resizing.
-                let appearing = previous.states.contains(.empty) && !item.states.contains(.empty)
                 if let layout, layout.duration + layout.delay > 0, !appearing {
                     let shown = motion.frame.map { Animator.sample($0, to: previous.frame, at: now) }
                         ?? previous.frame
@@ -130,6 +154,154 @@ public struct Animator {
             if motion.isMoving(at: now) { next[item.name] = motion }
         }
         motions = next
+        nodeMotions = nextNodes
+        nodeGhosts = nextGhosts
+    }
+
+    // MARK: - Nodes
+
+    /// The nodes in `item` that are still easing, and those on their way out, by `id`: the same
+    /// node in the next scene, as it is the same layer. A node's frame eases relative to its
+    /// item's centre, where `move` keeps content while the item resizes, so the two compose.
+    private func retargetNodes(of item: SceneItem, from previous: SceneItem,
+                               at now: CFTimeInterval) -> ([String: Motion], [String: NodeGhost]) {
+        let old = Animator.identified(previous.content)
+        let new = Animator.identified(item.content)
+        let moving = nodeMotions[item.name] ?? [:]
+        var returning = nodeGhosts[item.name] ?? [:]
+        var motions: [String: Motion] = [:]
+
+        for (id, entry) in new {
+            let node = entry.node
+            let target = Animator.relative(node.frame, to: item.frame)
+            var motion = moving[id] ?? Motion()
+            if let was = old[id]?.node {
+                motion.style.retarget(from: was.style, to: node.style, at: now)
+                let from = Animator.relative(was.frame, to: previous.frame)
+                if from != target {
+                    if let layout = node.style.layoutTransition, layout.duration + layout.delay > 0 {
+                        let shown = motion.frame.map { Animator.sample($0, to: from, at: now) } ?? from
+                        motion.frame = Tween(from: shown, start: now, transition: layout)
+                    } else {
+                        motion.frame = nil
+                    }
+                } else if motion.frame?.isActive(at: now) == false {
+                    motion.frame = nil
+                }
+            } else if let ghost = returning.removeValue(forKey: id) {
+                // Back before it had gone: it turns round from wherever it has got to.
+                motion = Motion(style: ghost.style)
+                motion.style.retarget(from: ghost.node.style, to: node.style, at: now)
+                if let layout = node.style.layoutTransition, layout.duration + layout.delay > 0,
+                   ghost.node.frame != target {
+                    motion.frame = Tween(from: ghost.node.frame, start: now, transition: layout)
+                }
+            } else {
+                motion = Motion()
+                if let starting = node.starting { motion.style.retarget(from: starting, to: node.style, at: now) }
+            }
+            if motion.isMoving(at: now) { motions[id] = motion }
+        }
+
+        // A node goes with whatever it is in: only the outermost of those that went leaves.
+        var ghosts = returning.filter { $0.value.style.isMoving(at: now) }
+        for (id, entry) in old where new[id] == nil && entry.ancestors.allSatisfy({ new[$0] != nil }) {
+            guard let leaving = entry.node.leaving else { continue }
+            let from = Animator.relative(entry.node.frame, to: previous.frame)
+            var style = moving[id]?.style ?? StyleMotion()
+            let shown = moving[id]?.frame.map { Animator.sample($0, to: from, at: now) } ?? from
+            style.retarget(from: entry.node.style, to: leaving, at: now)
+            guard style.isMoving(at: now) else { continue }
+            var ghost = Animator.offset(entry.node, by: CGSize(width: shown.minX - entry.node.frame.minX,
+                                                                height: shown.minY - entry.node.frame.minY))
+            ghost.style = leaving
+            ghosts[id] = NodeGhost(node: ghost, style: style, parent: entry.ancestors.last)
+        }
+        return (motions, ghosts)
+    }
+
+    /// Each node with an `id`, the first of each as the compositor counts them, with the ids of
+    /// the nodes around it, outermost first.
+    static func identified(_ root: SceneNode?) -> [String: (node: SceneNode, ancestors: [String])] {
+        var found: [String: (node: SceneNode, ancestors: [String])] = [:]
+        func visit(_ node: SceneNode, _ ancestors: [String]) {
+            var inside = ancestors
+            if let id = node.id, found[id] == nil {
+                found[id] = (node, ancestors)
+                inside.append(id)
+            }
+            for child in node.children { visit(child, inside) }
+        }
+        if let root { visit(root, []) }
+        return found
+    }
+
+    /// `frame` relative to the centre of `item`'s.
+    static func relative(_ frame: CGRect, to item: CGRect) -> CGRect {
+        frame.offsetBy(dx: -item.midX, dy: -item.midY)
+    }
+
+    /// `item`'s content with its easing nodes where they are now, and those on their way out
+    /// put back where they were, after the nodes that stayed so no index path moves.
+    private func presentNodes(of item: SceneItem, at now: CFTimeInterval) -> SceneItem {
+        let motions = nodeMotions[item.name] ?? [:]
+        let ghosts = (nodeGhosts[item.name] ?? [:]).filter { $0.value.style.isMoving(at: now) }
+        guard var content = item.content, !motions.isEmpty || !ghosts.isEmpty else { return item }
+        let centre = CGSize(width: item.frame.midX, height: item.frame.midY)
+        var seen: Set<String> = []
+
+        func visit(_ node: SceneNode, shift: CGSize) -> SceneNode {
+            var node = node
+            let target = node.frame
+            node.frame = target.offsetBy(dx: shift.width, dy: shift.height)
+            var inner = shift
+            if let id = node.id, seen.insert(id).inserted, let motion = motions[id] {
+                if motion.style.isMoving(at: now) {
+                    let goal = node.style
+                    node.style = motion.style.sample(goal, at: now)
+                    node.children = node.children.map { Animator.inherit($0, from: goal, as: node.style) }
+                }
+                if let tween = motion.frame, tween.isActive(at: now) {
+                    let goal = Animator.relative(target, to: item.frame)
+                    node.frame = Animator.sample(tween, to: goal, at: now)
+                        .offsetBy(dx: centre.width, dy: centre.height)
+                    inner = CGSize(width: node.frame.minX - target.minX, height: node.frame.minY - target.minY)
+                }
+            }
+            node.children = node.children.map { visit($0, shift: inner) }
+            return node
+        }
+        content = visit(content, shift: .zero)
+
+        for ghost in ghosts.sorted(by: { $0.key < $1.key }).map(\.value) {
+            var node = Animator.offset(ghost.node, by: centre)
+            node.style = ghost.style.sample(ghost.node.style, at: now)
+            node.children = node.children.map { Animator.inherit($0, from: ghost.node.style, as: node.style) }
+            node.isLeaving = true
+            Animator.append(node, into: ghost.parent, in: &content)
+        }
+        var item = item
+        item.content = content
+        return item
+    }
+
+    /// `node` as the last child of the node with id `parent`, or of the root without one. Nowhere,
+    /// when there is no such node or it holds no children.
+    private static func append(_ node: SceneNode, into parent: String?, in root: inout SceneNode) {
+        var placed = false
+        func visit(_ candidate: inout SceneNode) {
+            guard !placed else { return }
+            if parent == nil || candidate.id == parent {
+                placed = true
+                switch candidate.kind {
+                case .row, .column: candidate.children.append(node)
+                default: break
+                }
+                return
+            }
+            for index in candidate.children.indices { visit(&candidate.children[index]) }
+        }
+        visit(&root)
     }
 
     /// Every item, depth-first as `allItems`, with the transition that moves and resizes it: its
@@ -232,7 +404,7 @@ public struct Animator {
     public func presented(at now: CFTimeInterval) -> Scene? {
         guard var scene = target else { return nil }
         scene.style = bar.sample(barStyle(of: scene), at: now)
-        guard !motions.isEmpty || !ghosts.isEmpty else { return scene }
+        guard !motions.isEmpty || !ghosts.isEmpty || !nodeMotions.isEmpty || !nodeGhosts.isEmpty else { return scene }
         scene.rows = scene.rows.map { row in
             var row = row
             row.items = row.items.map { present($0, at: now) }
@@ -270,17 +442,17 @@ public struct Animator {
         // The items in a group follow their own rectangles, which already include the group's
         // movement, so a group never moves its children itself.
         item.children = item.children.map { present($0, at: now) }
-        guard let motion = motions[item.name] else { return item }
-
-        if motion.style.isMoving(at: now) {
-            let target = item.style
-            item.style = motion.style.sample(target, at: now)
-            item.content = item.content.map { Animator.inherit($0, from: target, as: item.style) }
+        if let motion = motions[item.name] {
+            if motion.style.isMoving(at: now) {
+                let target = item.style
+                item.style = motion.style.sample(target, at: now)
+                item.content = item.content.map { Animator.inherit($0, from: target, as: item.style) }
+            }
+            if let tween = motion.frame, tween.isActive(at: now) {
+                item = Animator.move(item, to: Animator.sample(tween, to: item.frame, at: now))
+            }
         }
-        if let tween = motion.frame, tween.isActive(at: now) {
-            item = Animator.move(item, to: Animator.sample(tween, to: item.frame, at: now))
-        }
-        return item
+        return presentNodes(of: item, at: now)
     }
 
     /// Where a moving frame is at `now`. Over when its time is, not when its eased progress
