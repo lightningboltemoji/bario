@@ -455,6 +455,22 @@ struct SceneLayoutTests {
         #expect(content.children[2].frame.w == 24)
     }
 
+    @Test("a node's border takes room as an item's does, and its children sit inside it")
+    func nodeBorder() throws {
+        let tree = Node.row([.text("ab")], classes: ["ring"])
+        let scene = try scene(#"bar { item "a" module="text" }"#, css: """
+        bar { padding: 0 } item { padding: 0 }
+        .ring { padding: 1pt 2pt; border: 2pt #000; border-width: 2pt 3pt 2pt 1pt }
+        """, content: ["a": tree])
+        guard let ring = scene.rows[0].items[0].content, let text = ring.children.first else {
+            Issue.record("no content"); return
+        }
+        #expect(ring.frame.w == 12 + 4 + 4)
+        #expect(ring.frame.h == 14 + 2 + 4)
+        #expect(text.frame.x == ring.frame.x + 1 + 2)
+        #expect(text.frame.y == ring.frame.y + 2 + 1)
+    }
+
     @Test("an icon-only item is a line tall, with the icon centred at its own size")
     func iconOnlyItemHeight() throws {
         let scene = try scene(#"bar { item "logo" module="text"; item "label" module="text" }"#,

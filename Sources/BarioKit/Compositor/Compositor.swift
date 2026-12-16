@@ -327,8 +327,8 @@ public final class Compositor {
         record.layer.place(node.frame)
         record.layer.updateOpacity(style.opacity, animated: !style.animations.isEmpty)
         record.motion.apply(style, to: record.layer, animationTime: walk.inputs.animationTime)
-        // A node's own background, without the shadow or border an item's box has.
-        record.chrome.apply(style, in: node.frame, shadows: false, borders: false,
+        // A node's own background and border, without the shadow an item's box has.
+        record.chrome.apply(style, in: node.frame, shadows: false, borders: true,
                             context: walk.context, factory: &factory)
         var sublayers = record.chrome.layers
         if let leaf = applyLeaf(node, style: style, record: record, walk: walk, report: &report) {

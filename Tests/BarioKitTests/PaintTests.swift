@@ -249,6 +249,20 @@ struct PainterTests {
         #expect(pixel(image, 0.6, 12).isClose(to: Offscreen.Pixel(r: 1, g: 0, b: 0, a: 1)))
     }
 
+    @Test("a node's border is drawn around its background, inside its box")
+    func nodeBorder() throws {
+        // A 12pt square: no content, 4pt of padding and a 2pt border, centred in the 24pt bar.
+        let image = try paint(#"bar { item "a" module="text" }"#, css: """
+        bar { padding: 0; background: none }
+        item { padding: 0; background: none }
+        .ring { padding: 4pt; border-radius: 0; background: rgb(255, 0, 0); border: 2pt rgb(0, 0, 255) }
+        """, content: ["a": .row([], classes: ["ring"])])
+        #expect(pixel(image, 1, 12).isClose(to: Offscreen.Pixel(r: 0, g: 0, b: 1, a: 1)))
+        #expect(pixel(image, 6, 12).isClose(to: Offscreen.Pixel(r: 1, g: 0, b: 0, a: 1)))
+        #expect(pixel(image, 6, 7).isClose(to: Offscreen.Pixel(r: 0, g: 0, b: 1, a: 1)))
+        #expect(pixel(image, 14, 12).a == 0)
+    }
+
     @Test("bubbles that touch off the pixel grid leave no seam between them")
     func noSeam() throws {
         // The shared edge is at 30.25pt, half way through a pixel at 2x.

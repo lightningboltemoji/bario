@@ -173,14 +173,14 @@ public struct BarLayout: Sendable {
         // A node's margin is room around it, and not part of its frame: placing it takes the
         // margin back off, so its background, its leaf and its hit area all stop at its own
         // edge. It is what spaces a menu's separators.
-        size.width += style.padding.horizontal
+        size.width += style.padding.horizontal + style.borderWidth.horizontal
         // `width`, `min-width` and `max-width` size a node's box as they do an item's: a column
         // of a menu's glyphs, all one width, keeps the sliders beside them in line.
         if let width = style.width { size.width = width }
         if let min = style.minWidth { size.width = max(size.width, min) }
         if let max = style.maxWidth { size.width = min(size.width, max) }
         size.width += style.margin.horizontal
-        size.height += style.padding.vertical + style.margin.vertical
+        size.height += style.padding.vertical + style.borderWidth.vertical + style.margin.vertical
         node.frame = CGRect(origin: .zero, size: size)
         return node
     }
@@ -317,7 +317,7 @@ public struct BarLayout: Sendable {
 
     /// `align` is what a container that says nothing aligns its children by, and is handed down.
     func placeNode(_ node: inout SceneNode, in rect: CGRect, align: Align) {
-        let inner = node.style.padding.inset(rect)
+        let inner = node.style.padding.inset(node.style.borderWidth.inset(rect))
         switch node.kind {
         case .row(let container):
             let gap = container.gap ?? node.style.gap
