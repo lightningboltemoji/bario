@@ -30,11 +30,10 @@ A test that waits on the real world (file events, processes, sockets, a Mach por
 
 ## macOS, in the VM
 
-The bar runs in the Tart VM, driven with the `macos-vm-testing` skill (`vmt`), never on the host. The host's menu bar has the user's own bario on it: don't run `bario --run` or open `Bario.app` there, don't send socket verbs or `killall` to it, and don't `make install` or `make uninstall`.
+The bar runs in the Tart VM, driven with the `tart-vm` skill, never on the host. The host's menu bar has the user's own bario on it: don't run `bario --run` or open `Bario.app` there, don't send socket verbs or `killall` to it, and don't `make install` or `make uninstall`.
 
-- `tart list` and use the running VM. If none is running, ask; don't start one. Run `vmt setup <vm>` after each guest boot.
-- `make release`, then `vmt push <vm> .build/release/bario` and `vmt start <vm> bario '/tmp/vmt/bario --run'`. Started that way it inherits the guest agent's Screen Recording and Accessibility; `Bario.app` opened with `open` is its own client and needs them granted.
-- Talk to it with its own verbs, `vmt sh <vm> '/tmp/vmt/bario get'`, before reading pixels. Quit it with `vmt sh <vm> 'pkill -x bario'`.
+- `make release`, `rsync` `.build/release/bario` to the guest's `/tmp/`, and start it over ssh: `nohup /tmp/bario --run >/tmp/bario.log 2>&1 </dev/null &`. Started that way it has ssh's Screen Recording and Accessibility; `Bario.app` is its own client, so give it them with `drive launch /Applications/Bario.app --grant ax,screen`.
+- Talk to it with its own verbs, `/tmp/bario get`, before reading pixels. Quit it with `pkill -x bario`.
 - Its config and stylesheet are the guest's `~/.config/bario/`; it reloads on save.
 
 Comparing the bar with the real menu bar, as for window shadows: photograph the screen with `screencapture` and divide by bario run with `--no-window-shadows`, which is the desktop without anything windows cast. `screencapture` runs on the terminal's Screen Recording grant and silently writes nothing without it. Measure alpha over a light wallpaper, since a dark one hides a shadow's tail, and check the "without" strip against the wallpaper first: a display that slept mid-run leaves a half-drawn desktop in it.
