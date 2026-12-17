@@ -792,9 +792,7 @@ public final class BarController: NSObject, NSApplicationDelegate {
             }
             if waits { await run.value }
         case .emit(let name, let eventPayload):
-            server?.broadcast(SocketEvent(kind: name, topic: "event:\(name)",
-                                          fields: ["name": .string(name), "payload": eventPayload]))
-            await host.broadcast(ModuleEvent(name: name, payload: eventPayload))
+            host.events.post(ModuleEvent(name: name, payload: eventPayload))
         case .set(let target, let value):
             let dirty = await host.store.merge(value, at: target)
             host.markDirty(dirty)
@@ -907,17 +905,10 @@ public final class BarController: NSObject, NSApplicationDelegate {
             await MainActor.run { service }.handle(request)
         }
         service.publish = { [weak server] event in server?.broadcast(event) }
-        do {
-            try server.start()
-            self.server = server
-            note("  socket: \(server.path)")
-        } catch {
-            warn("no socket: \(error)")
-            return
-        }
 
-        // A module's `emit` reaches the socket and every module that subscribed to it, which
-        // is what makes the two tiers the same API rather than similar ones.
+        // An `emit`, whether an action's, a module's or a socket client's, reaches the socket and
+        // every module that subscribed to it, which is what makes the two tiers the same API
+        // rather than similar ones. Wired before the socket starts, since modules need no socket.
         host.events.onPost { [weak self] event, origin in
             Task { @MainActor in
                 guard let self else { return }
@@ -940,6 +931,14 @@ public final class BarController: NSObject, NSApplicationDelegate {
                                                            "value": change.value])),
                              topic: topic)
             }
+        }
+
+        do {
+            try server.start()
+            self.server = server
+            note("  socket: \(server.path)")
+        } catch {
+            warn("no socket: \(error)")
         }
     }
 

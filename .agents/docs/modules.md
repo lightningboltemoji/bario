@@ -16,7 +16,7 @@ Every item is a module rendering state to content, through one protocol (`Module
 - **A first render waits for state:** the module's first poll, any write under its key, or 250 ms from the load. Modules start independently, and a load never waits on a module starting or stopping, so one WASM `init` that never returns can't hold up later reloads.
 - An item that has never rendered is not laid out. One that rendered nothing is laid out, as `:empty`.
 - **Polls share a clock** (`Tick`): a period of N seconds polls just after each multiple of N on the wall clock, so every item on one period reaches the screen in one frame.
-- `emit` and `subscribe` take one path, `EventBus`, whether a socket client or a WASM module calls them.
+- `emit` and `subscribe` take one path, `EventBus`, whether an action, a socket client or a WASM module calls them.
 - A result's `displays` gives a display's bar a result of its own (`spec/content.md`). It is still one render, cached as one: the style stage is handed states resolved for its bar, and nothing after it knows an item can differ. A render per display was the alternative, but `exec` and `data` items could never use it, and it would multiply renders and their cache.
 - Built-ins push where the system lets them (`front-app`, `battery`, `volume` hear notifications) and poll only what has to be sampled, so an idle bar runs few timers.
 
@@ -32,5 +32,5 @@ Sampling modules take durations: `interval` is the rate, and `windows` and `hist
 
 - A JSON object on stdout merges into the item's subtree; anything else lands under `text`. waybar's keys (`text`, `alt`, `tooltip`, `percentage`, `class`) keep their meaning, so waybar scripts work unchanged, and a `content` key is a whole tree.
 - Commands see the environment a terminal would give them. A bario launchd started first takes on the login shell's (`LoginShell.adopt`, from `main.swift`), since launchd's `PATH` finds nothing Homebrew or cargo installed. Each command also gets `BARIO_ITEM`, an action's `BARIO_DISPLAY`, and a slider's `BARIO_VALUE`.
-- `running=` makes a watch a switch, for a command held for its effect (`caffeinate -d`): `toggle`, `start` and `stop` are its verbs, and it wears `.running`. A watch without `running=` ignores them, because an action's `emit stop` reaches every module.
+- `running=` makes a watch a switch, for a command held for its effect (`caffeinate -d`): `toggle`, `start` and `stop` are its verbs, and it wears `.running`. A watch without `running=` ignores them.
 - Nothing async runs once bario is quitting, so every watch's process group is ended synchronously from `applicationWillTerminate` and the `SIGINT` and `SIGTERM` handlers (`ExecModule.terminateHeld`).

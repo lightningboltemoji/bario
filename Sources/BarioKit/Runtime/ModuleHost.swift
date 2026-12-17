@@ -646,10 +646,6 @@ public final class ModuleHost {
         }
     }
 
-    public func broadcast(_ event: ModuleEvent) async {
-        for name in order { await deliver(event, to: name) }
-    }
-
     /// Deliver an event only to the items that subscribed to its topic. A state change is
     /// `state:battery.pct`; an emitted event is `event:refresh`.
     public func deliver(_ event: ModuleEvent, topic: String, except origin: String? = nil) async {
