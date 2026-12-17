@@ -214,14 +214,17 @@ renderer "roll" path="~/.config/bario/renderers/roll.wasm"
 
 `desk/` shows the whole desktop at once, with no mode: on each display's bar, every workspace with
 windows there, and the one shown opened out into its windows, each its app's icon, the focused one
-marked. A column's stack unwinds in place, top to bottom. `desk/build.sh` installs it, and
+marked. A column's stack unwinds in place, top to bottom, and a click on a workspace switches to
+it. `desk/build.sh` installs it, and
 
 ```kdl
 // The front app's menu, with no bubble of its own: the focused window opens it.
 source "app" module="front-app"
 
 bar {
+  // `exec` runs `emira focus-workspace` for a click; without it a click is only logged.
   item "desk" module="wasm" path="~/.config/bario/modules/emira-desk.wasm" {
+    permissions "exec"
     config source="emira" menu="app" {
       icons "com.mitchellh.ghostty"="terminal"
     }
@@ -244,6 +247,7 @@ transitions follow them as they move, arrive and leave:
   transition: layout 240ms ease-out, background 200ms ease-out, opacity 200ms ease-out;
 }
 #desk .ws.shown { opacity: 1; background: rgba(255, 255, 255, 0.12); }
+#desk .ws:hover { opacity: 1; background: rgba(255, 255, 255, 0.2); }
 #desk .window {
   padding: 3pt;
   border-radius: 11pt;

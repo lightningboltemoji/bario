@@ -2,15 +2,17 @@
 //! and the one shown opened out into its windows, each as its app's icon, the focused one marked.
 //! A column's stack unwinds in place, top to bottom, so the strip is flat.
 //!
-//! It reads the state a `source` running `emira watch` writes, and asks for nothing: no network, no
-//! files, no processes. It hears the source change through a state subscription, keeps what it shows
-//! under its own key, and renders from that, so a bar redraw never asks emira anything.
+//! It reads the state a `source` running `emira watch` writes. It hears the source change through a
+//! state subscription, keeps what it shows under its own key, and renders from that, so a bar redraw
+//! never asks emira anything. A click on a workspace runs `emira focus-workspace`, the one thing it
+//! asks for: `permissions "exec"`, without which the click is only logged.
 //!
 //! ```kdl
 //! source "emira" module="exec" interval="watch" { command "emira" "watch" }
 //! source "app" module="front-app"
 //!
 //! item "desk" module="wasm" path="~/.config/bario/modules/emira-desk.wasm" {
+//!   permissions "exec"
 //!   config source="emira" menu="app" {
 //!     icons "com.mitchellh.ghostty"="terminal"
 //!   }
@@ -59,11 +61,30 @@ pub extern "C" fn poll(_ptr: i32, _len: i32) -> i64 {
 
 #[no_mangle]
 pub extern "C" fn on_event(ptr: i32, len: i32) -> i64 {
-    if input(ptr, len)["name"] != "state" {
-        return NOTHING;
+    let event = input(ptr, len);
+    match event["name"].as_str() {
+        Some("state") => {
+            let patch = heard();
+            if patch.is_null() { NOTHING } else { output(&patch) }
+        }
+        Some("focus") => {
+            if let Some(name) = event["payload"]["args"][0].as_str() {
+                focus(name);
+            }
+            NOTHING
+        }
+        _ => NOTHING,
     }
-    let patch = heard();
-    if patch.is_null() { NOTHING } else { output(&patch) }
+}
+
+/// Switches to a workspace wherever it lives, as emira's own key binding would.
+fn focus(name: &str) {
+    let result = run(&["emira", "focus-workspace", name]);
+    if let Some(error) = result["error"].as_str() {
+        warn(&format!("emira focus-workspace {name}: {error}"));
+    } else if result["status"].as_f64() != Some(0.0) {
+        warn(&format!("emira focus-workspace {name}: {}", result["stderr"].as_str().unwrap_or("").trim()));
+    }
 }
 
 /// A render of its own for each display emira lists, whose ids are bario's; a bar on a display
@@ -100,10 +121,13 @@ fn strip(display: &Value) -> Render {
             if shown {
                 inside.extend(windows.iter().map(window));
             }
+            // The piece rather than its number, for a target wider than one digit. The focused
+            // window's menu is a control inside it, and the innermost wins.
             json!({
                 "row": { "align": "center", "children": inside },
                 "id": format!("ws-{name}"),
                 "class": if shown { "ws shown" } else { "ws" },
+                "on-click": format!("focus {name}"),
             })
         })
         .collect();
