@@ -74,7 +74,6 @@ enum WasmHost {
                 else { wanted = payload["topics"]?.arrayValue?.compactMap(\.stringValue) ?? [] }
                 for topic in wanted {
                     events.subscribe(item: item, topic: topic)
-                    control.subscriptions.append(topic)
                 }
                 return []
             },

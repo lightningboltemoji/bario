@@ -17,7 +17,6 @@ public actor WasmModule: Module {
     private var failure: String?
     private var backoff: Double = 1
     private var nextTimer: Double?
-    private var subscriptions: [String] = []
     private var wantsFrame = false
     /// The guest call in flight, which the next one waits behind. See `run`.
     private var queue: Task<Void, Never>?
@@ -105,12 +104,6 @@ public actor WasmModule: Module {
 
     public func onEvent(_ event: ModuleEvent) async -> JSONValue? {
         guard let guest = try? load(), guest.hasExport("on_event") else { return nil }
-        // A module only hears what it subscribed to, plus its own clicks.
-        let interested = subscriptions.isEmpty
-            || subscriptions.contains { SocketTopic($0).matches("\(event.name):\(context.item)") }
-            || subscriptions.contains { SocketTopic($0).kind == event.name }
-        guard interested else { return nil }
-
         let payload = JSONValue.object(["name": .string(event.name), "payload": event.payload])
         do {
             return try await run("on_event", payload, budget: renderBudget)
@@ -166,8 +159,7 @@ public actor WasmModule: Module {
         }
     }
 
-    /// Everything the guest asked for while it was running: a new poll interval, topics it
-    /// wants to hear about, events it emitted, a frame it wants drawn.
+    /// What the guest asked for while it was running: a new poll interval, a frame it wants drawn.
     private func drainControl(_ control: Control) {
         if let timer = control.timer {
             nextTimer = timer
@@ -177,9 +169,6 @@ public actor WasmModule: Module {
             wantsFrame = true
             control.wantsFrame = false
         }
-        let topics = control.drainSubscriptions()
-        if !topics.isEmpty { subscriptions.append(contentsOf: topics) }
-
     }
 
     /// Whether the module asked to be drawn again on the next display link tick.
@@ -217,7 +206,6 @@ public actor WasmModule: Module {
         private let lock = NSLock()
         private var _timer: Double?
         private var _wantsFrame = false
-        private var _subscriptions: [String] = []
         private var _emitted: [ModuleEvent] = []
 
         var timer: Double? {
@@ -228,15 +216,8 @@ public actor WasmModule: Module {
             get { lock.lock(); defer { lock.unlock() }; return _wantsFrame }
             set { lock.lock(); _wantsFrame = newValue; lock.unlock() }
         }
-        var subscriptions: Appender { Appender(lock: lock) { self._subscriptions.append(contentsOf: $0) } }
         var emitted: EventAppender { EventAppender(lock: lock) { self._emitted.append(contentsOf: $0) } }
 
-        func drainSubscriptions() -> [String] {
-            lock.lock(); defer { lock.unlock() }
-            let out = _subscriptions
-            _subscriptions = []
-            return out
-        }
         func drainEvents() -> [ModuleEvent] {
             lock.lock(); defer { lock.unlock() }
             let out = _emitted
@@ -244,12 +225,6 @@ public actor WasmModule: Module {
             return out
         }
 
-        struct Appender {
-            let lock: NSLock
-            let add: ([String]) -> Void
-            func append(_ value: String) { lock.lock(); add([value]); lock.unlock() }
-            func append(contentsOf values: [String]) { lock.lock(); add(values); lock.unlock() }
-        }
         struct EventAppender {
             let lock: NSLock
             let add: ([ModuleEvent]) -> Void

@@ -345,6 +345,32 @@ struct WasmModuleTests {
         #expect(message.contains("Expected to decode") || message.isEmpty)
     }
 
+    @Test("a module that subscribed to a topic still hears its own clicks and actions")
+    func ownEvents() async throws {
+        let topic = Guest.data("\"state:location.*\"")
+        // Answers each event with the event itself, as its patch.
+        let wasm = try Guest.build(imports: """
+          (import "bario" "subscribe" (func $subscribe (param i32 i32)))
+        """, """
+          \(topic.segment)
+          (func (export "init") (param i32 i32) (result i64)
+            (call $subscribe (i32.const 0) (i32.const \(topic.length)))
+            (i64.const 0))
+          (func (export "on_event") (param i32 i32) (result i64)
+            (call $pack (local.get 0) (local.get 1)))
+          (func (export "render") (param i32 i32) (result i64) (i64.const 0))
+        """)
+        let (module, _, url) = try module(wasm)
+        defer { try? FileManager.default.removeItem(at: url) }
+        await module.start()
+        // Two events: what `init` subscribed to is taken in after the call that follows it.
+        let click = await module.onEvent(ModuleEvent(name: "click"))
+        let action = await module.onEvent(ModuleEvent(name: "focus", payload: .object(["args": .array([.string("2")])])))
+        #expect(click?["name"]?.stringValue == "click")
+        #expect(action?["name"]?.stringValue == "focus")
+        #expect(action?["payload"]?["args"]?.arrayValue?.first?.stringValue == "2")
+    }
+
     @Test("a module over its budget is dropped and the item keeps its last content")
     func budget() async throws {
         let wasm = try Guest.build("""

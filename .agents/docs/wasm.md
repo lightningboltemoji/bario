@@ -11,7 +11,7 @@ WASM modules and renderers run on wasmtime's Pulley interpreter, behind the `Was
 
 - One deadline covers a whole call: `alloc`, the export and both `dealloc`s. The engine ticks the epoch once a millisecond, and only while a call is running, so an idle bar doesn't wake for it.
 - **The engine interrupts guest code, not a host import the guest is blocked in** (`http`, `exec`, a `get` waiting on the store). So a module also stops waiting at the same budget and discards the instance, and the import finishes alone. Closing that leak for good needs imports that don't block, effects out and results back as events, which is an ABI change.
-- Because an abandoned call may still be running, it keeps its instance to itself: the instance is discarded before the next call, and the bytes stashed for `read` and the guest's requests (its timer, frames, subscriptions) belong to the instance, not the item.
+- Because an abandoned call may still be running, it keeps its instance to itself: the instance is discarded before the next call, and the bytes stashed for `read` and the guest's requests (its timer, frames) belong to the instance, not the item.
 - **Calls into one instance run one at a time,** queued on the module. The actor alone doesn't ensure that, since it is re-entrant across the wait on a call's budget, and two calls in one instance cross their `get` and `read` and write into each other's buffers. A queued call's budget starts when it does.
 - Renderers are called synchronously from layout and commit, so a renderer is a locked instance, not an actor. Each draw is interrupted at its deadline and also timed, which catches one that ran long inside an import. Three overruns drop the renderer, and its nodes wear `.stale`.
 
