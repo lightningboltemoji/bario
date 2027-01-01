@@ -171,17 +171,29 @@ public struct Animator {
         var returning = nodeGhosts[item.name] ?? [:]
         var motions: [String: Motion] = [:]
 
+        // What is on screen: a node in a container still easing is where that has carried it.
+        let presented = Animator.identified(presentNodes(of: previous, at: now).content)
+        func shown(_ id: String, or frame: CGRect) -> CGRect {
+            presented[id].map { Animator.relative($0.node.frame, to: previous.frame) } ?? frame
+        }
+        func moves(_ id: String) -> Bool {
+            guard let was = old[id]?.node, let node = new[id]?.node else { return false }
+            return Animator.relative(was.frame, to: previous.frame) != Animator.relative(node.frame, to: item.frame)
+        }
+
         for (id, entry) in new {
             let node = entry.node
             let target = Animator.relative(node.frame, to: item.frame)
             var motion = moving[id] ?? Motion()
             if let was = old[id]?.node {
                 motion.style.retarget(from: was.style, to: node.style, at: now)
-                let from = Animator.relative(was.frame, to: previous.frame)
-                if from != target {
+                // A node whose container sets off while it stays put eases too, from its place to
+                // the same place, or the container would carry it off and back.
+                let isCarried = motion.frame?.isActive(at: now) != true && entry.ancestors.contains(where: moves)
+                if moves(id) || isCarried {
                     if let layout = node.style.layoutTransition, layout.duration + layout.delay > 0 {
-                        let shown = motion.frame.map { Animator.sample($0, to: from, at: now) } ?? from
-                        motion.frame = Tween(from: shown, start: now, transition: layout)
+                        let from = shown(id, or: Animator.relative(was.frame, to: previous.frame))
+                        motion.frame = Tween(from: from, start: now, transition: layout)
                     } else {
                         motion.frame = nil
                     }
@@ -207,13 +219,12 @@ public struct Animator {
         var ghosts = returning.filter { $0.value.style.isMoving(at: now) }
         for (id, entry) in old where new[id] == nil && entry.ancestors.allSatisfy({ new[$0] != nil }) {
             guard let leaving = entry.node.leaving else { continue }
-            let from = Animator.relative(entry.node.frame, to: previous.frame)
             var style = moving[id]?.style ?? StyleMotion()
-            let shown = moving[id]?.frame.map { Animator.sample($0, to: from, at: now) } ?? from
             style.retarget(from: entry.node.style, to: leaving, at: now)
             guard style.isMoving(at: now) else { continue }
-            var ghost = Animator.offset(entry.node, by: CGSize(width: shown.minX - entry.node.frame.minX,
-                                                                height: shown.minY - entry.node.frame.minY))
+            let from = shown(id, or: Animator.relative(entry.node.frame, to: previous.frame))
+            var ghost = Animator.offset(entry.node, by: CGSize(width: from.minX - entry.node.frame.minX,
+                                                                height: from.minY - entry.node.frame.minY))
             ghost.style = leaving
             ghosts[id] = NodeGhost(node: ghost, style: style, parent: entry.ancestors.last)
         }
@@ -250,28 +261,34 @@ public struct Animator {
         let centre = CGSize(width: item.frame.midX, height: item.frame.midY)
         var seen: Set<String> = []
 
-        func visit(_ node: SceneNode, shift: CGSize) -> SceneNode {
+        func visit(_ node: SceneNode, shift: CGSize, align: Align) -> SceneNode {
             var node = node
             let target = node.frame
             node.frame = target.offsetBy(dx: shift.width, dy: shift.height)
             var inner = shift
+            var align = align
+            switch node.kind {
+            case .row(let container), .column(let container): align = container.align ?? align
+            default: break
+            }
             if let id = node.id, seen.insert(id).inserted, let motion = motions[id] {
                 if motion.style.isMoving(at: now) {
                     let goal = node.style
                     node.style = motion.style.sample(goal, at: now)
                     node.children = node.children.map { Animator.inherit($0, from: goal, as: node.style) }
                 }
-                if let tween = motion.frame, tween.isActive(at: now) {
+                // One whose tween is over keeps to its own place, whatever it is in still does.
+                if let tween = motion.frame {
                     let goal = Animator.relative(target, to: item.frame)
                     node.frame = Animator.sample(tween, to: goal, at: now)
                         .offsetBy(dx: centre.width, dy: centre.height)
-                    inner = CGSize(width: node.frame.minX - target.minX, height: node.frame.minY - target.minY)
+                    inner = Animator.carry(node.kind, align: align, from: target, to: node.frame)
                 }
             }
-            node.children = node.children.map { visit($0, shift: inner) }
+            node.children = node.children.map { visit($0, shift: inner, align: align) }
             return node
         }
-        content = visit(content, shift: .zero)
+        content = visit(content, shift: .zero, align: .center)
 
         for ghost in ghosts.sorted(by: { $0.key < $1.key }).map(\.value) {
             var node = Animator.offset(ghost.node, by: centre)
@@ -283,6 +300,25 @@ public struct Animator {
         var item = item
         item.content = content
         return item
+    }
+
+    /// How far a container easing its frame carries the nodes in it: as far as the edge, or the
+    /// middle, that layout places them from has gone.
+    private static func carry(_ kind: NodeKind, align: Align, from target: CGRect, to frame: CGRect) -> CGSize {
+        let (left, middle, right) = (frame.minX - target.minX, frame.midX - target.midX, frame.maxX - target.maxX)
+        let (bottom, centre, top) = (frame.minY - target.minY, frame.midY - target.midY, frame.maxY - target.maxY)
+        if case .column = kind {
+            switch align {
+            case .start, .stretch: return CGSize(width: left, height: top)
+            case .end: return CGSize(width: right, height: top)
+            case .center, .baseline: return CGSize(width: middle, height: top)
+            }
+        }
+        switch align {
+        case .start: return CGSize(width: left, height: top)
+        case .end: return CGSize(width: left, height: bottom)
+        case .center, .baseline, .stretch: return CGSize(width: left, height: centre)
+        }
     }
 
     /// `node` as the last child of the node with id `parent`, or of the root without one. Nowhere,

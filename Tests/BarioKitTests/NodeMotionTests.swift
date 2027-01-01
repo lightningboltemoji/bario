@@ -132,4 +132,81 @@ struct NodeMotionTests {
         #expect(after > before)
         #expect(abs(halfway - (before + after) / 2) < 0.5)
     }
+
+    /// A box that eases its frame, 10pt bigger all round when it is `big`.
+    static let box = "#p { transition: layout 100ms linear } #p.big { padding: 10pt 10pt }\n"
+
+    func boxed(_ inside: String, big: Bool, align: String = "center") -> String {
+        """
+        {"row": [{"row": {"align": "\(align)", "children": [\(inside)]}, "id": "p", "class": "\(big ? "big" : "")"}]}
+        """
+    }
+
+    @Test("a node with a layout transition holds its place while what it is in eases around it")
+    func holds() async throws {
+        // What p gives up q takes, so the item is as wide, and x is 5pt into it, either way.
+        let css = """
+        #p, #q, #x { transition: layout 100ms linear }
+        #p.big { padding: 5pt 35pt 5pt 5pt } #p { margin: 0 0 0 5pt } #p.big { margin: 0 }
+        #q { width: 45pt } #q.small { width: 10pt }
+        """
+        func content(big: Bool) -> String {
+            """
+            {"row": [{"row": [{"text": "x", "id": "x"}], "id": "p", "class": "\(big ? "big" : "")"},
+                     {"row": [], "id": "q", "class": "\(big ? "small" : "")"}]}
+            """
+        }
+        let h = try await started(content(big: true), css: css)
+        let rest = try #require(node(h, "x")?.frame)
+        let wide = try #require(node(h, "p")?.frame.width)
+        try await render(h, content(big: false))
+        #expect(node(h, "x")?.frame == rest)
+        tick(h, 0.05)
+        #expect(node(h, "x")?.frame == rest)
+        #expect(try #require(node(h, "p")?.frame.width) < wide)
+        tick(h, 0.06)
+        #expect(node(h, "x")?.frame == rest)
+        #expect(h.scheduler.pending == nil)
+    }
+
+    @Test("a node done easing before what it is in stays where it got to")
+    func holdsAfter() async throws {
+        let css = NodeMotionTests.box + "#x { transition: layout 40ms linear }"
+        let x = #"{"text": "x", "id": "x"}"#
+        let h = try await started(#"{"row": [{"row": [\#(x)], "id": "p"}, {"text": "bbbb"}]}"#, css: css)
+        try await render(h, #"{"row": [{"row": [{"text": "aaaa"}, \#(x)], "id": "p"}, {"text": "bbbb"}]}"#)
+        tick(h, 0.05)
+        let reached = try #require(offset(h, "x"))
+        tick(h, 0.06)
+        #expect(offset(h, "x") == reached)
+    }
+
+    @Test("a container easing its frame carries its nodes from where its align puts them",
+          arguments: ["start", "center", "end"])
+    func carries(align: String) async throws {
+        let css = NodeMotionTests.box + "#x { margin: 2pt }"
+        let h = try await started(boxed("", big: true), css: css)
+        try await render(h, boxed(#"{"text": "x"}"#, big: false, align: align))
+        for _ in 0..<2 {
+            let box = try #require(node(h, "p")?.frame)
+            let inside = try #require(node(h, "p")?.children.first?.frame)
+            let (above, below) = (Double(box.maxY - inside.maxY), Double(inside.minY - box.minY))
+            switch align {
+            case "start": #expect(abs(above) < 0.01)
+            case "end": #expect(abs(below) < 0.01)
+            default: #expect(abs(above - below) < 0.01)
+            }
+            #expect(abs(Double(inside.minX - box.minX)) < 0.01, "a row is filled from its start")
+            tick(h, 0.05)
+        }
+    }
+
+    @Test("a column easing its frame carries its nodes from its top")
+    func carriesColumn() async throws {
+        let h = try await started(#"{"column": [{"text": "a"}], "id": "p"}"#, css: NodeMotionTests.box)
+        try await render(h, #"{"column": [{"text": "a"}, {"text": "b"}, {"text": "c"}], "id": "p"}"#)
+        let box = try #require(node(h, "p"))
+        let first = try #require(box.children.first)
+        #expect(abs(Double(box.frame.maxY - first.frame.maxY)) < 0.01)
+    }
 }
