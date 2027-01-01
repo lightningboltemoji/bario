@@ -72,12 +72,16 @@ public struct StyleNode: Sendable, Hashable {
     public var id: String?
     public var classes: Set<String>
     public var states: Set<StyleState>
+    /// Its place among its siblings, from 1: `sibling-index()`.
+    public var index: Int
 
-    public init(type: String, id: String? = nil, classes: Set<String> = [], states: Set<StyleState> = []) {
+    public init(type: String, id: String? = nil, classes: Set<String> = [], states: Set<StyleState> = [],
+                index: Int = 1) {
         self.type = type
         self.id = id
         self.classes = classes
         self.states = states
+        self.index = index
     }
 
     /// `:root` is an alias for the bar, so variables defined there inherit everywhere.

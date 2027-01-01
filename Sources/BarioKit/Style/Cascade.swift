@@ -57,6 +57,7 @@ public struct Cascade: Sendable {
                       starting: Bool = false) -> Result {
         var style = parent?.inherited() ?? Style.initial
         var diagnostics: [CSSError] = []
+        let index = path.last?.index ?? 1
 
         var matched: [(declaration: Declaration, key: SortKey)] = []
         for rule in stylesheet.rules {
@@ -84,7 +85,7 @@ public struct Cascade: Sendable {
         // Custom properties first: everything else may reference them through var().
         for (declaration, _) in matched where StyleProperty.isCustom(declaration.property) {
             do {
-                style.custom[declaration.property] = try resolve(declaration.value, in: style.custom,
+                style.custom[declaration.property] = try resolve(declaration.value, in: style.custom, index: index,
                                                                  at: declaration.position)
             } catch let error as CSSError {
                 diagnostics.append(error)
@@ -101,7 +102,8 @@ public struct Cascade: Sendable {
                 continue
             }
             do {
-                let value = try resolve(declaration.value, in: style.custom, at: declaration.position)
+                let value = try resolve(declaration.value, in: style.custom, index: index,
+                                        at: declaration.position)
                 try style.apply(property, value, at: declaration.position)
                 if property == .animation { animationsAt = declaration.position }
             } catch let error as CSSError {
@@ -119,7 +121,7 @@ public struct Cascade: Sendable {
                 return nil
             }
             var animation = animation
-            animation.keyframes = keyframes(rule, in: style.custom, diagnostics: &diagnostics)
+            animation.keyframes = keyframes(rule, in: style.custom, index: index, diagnostics: &diagnostics)
             return animation
         }
 
@@ -150,7 +152,7 @@ public struct Cascade: Sendable {
     }
 
     /// A keyframes rule's stops for one node, sorted, with `var()` resolved against it.
-    func keyframes(_ rule: KeyframesRule, in custom: [String: [CSSComponent]],
+    func keyframes(_ rule: KeyframesRule, in custom: [String: [CSSComponent]], index: Int,
                    diagnostics: inout [CSSError]) -> [Keyframe] {
         var byOffset: [Double: Keyframe] = [:]
         for stop in rule.stops {
@@ -160,7 +162,8 @@ public struct Cascade: Sendable {
             for declaration in stop.declarations {
                 guard let property = StyleProperty(rawValue: declaration.property) else { continue }
                 do {
-                    let value = try resolve(declaration.value, in: custom, at: declaration.position)
+                    let value = try resolve(declaration.value, in: custom, index: index,
+                                            at: declaration.position)
                     try scratch.apply(property, value, at: declaration.position)
                     if property == .transform { transform = scratch.transform }
                     if property == .opacity { opacity = scratch.opacity }
@@ -180,12 +183,12 @@ public struct Cascade: Sendable {
         return byOffset.values.sorted { $0.offset < $1.offset }
     }
 
-    // MARK: - var(), wallpaper() and scheme()
+    // MARK: - var(), wallpaper(), scheme() and sibling-index()
 
     /// Substitutes `var(--name)` and `var(--name, fallback)` against the custom properties
-    /// that have already cascaded onto this node, and `wallpaper()` and `scheme()` against the
-    /// bar's palette and schemes.
-    func resolve(_ components: [CSSComponent], in custom: [String: [CSSComponent]],
+    /// that have already cascaded onto this node, `wallpaper()` and `scheme()` against the bar's
+    /// palette and schemes, and `sibling-index()` with the node's `index`.
+    func resolve(_ components: [CSSComponent], in custom: [String: [CSSComponent]], index: Int = 1,
                  at position: CSSPosition, depth: Int = 0) throws -> [CSSComponent] {
         guard depth < 16 else {
             throw CSSError("var() references itself in a loop", at: position)
@@ -200,23 +203,27 @@ public struct Cascade: Sendable {
                     throw CSSError("var() takes a custom property name, e.g. var(--fg)", at: position)
                 }
                 if let value = custom[name] {
-                    out.append(contentsOf: try resolve(value, in: custom, at: position, depth: depth + 1))
+                    out.append(contentsOf: try resolve(value, in: custom, index: index, at: position,
+                                                       depth: depth + 1))
                 } else if args.count > 1 {
                     let fallback = Array(Array(args.dropFirst()).joined(separator: [CSSComponent.comma]))
-                    out.append(contentsOf: try resolve(fallback, in: custom, at: position, depth: depth + 1))
+                    out.append(contentsOf: try resolve(fallback, in: custom, index: index, at: position,
+                                                       depth: depth + 1))
                 } else {
                     throw CSSError("\(name) is not defined, and var(\(name)) has no fallback", at: position)
                 }
             case .function("wallpaper", let args):
                 let reference = try WallpaperReference(args, at: position)
-                out.append(contentsOf: try resolve(reference.value(in: environment), in: custom,
+                out.append(contentsOf: try resolve(reference.value(in: environment), in: custom, index: index,
                                                    at: position, depth: depth + 1))
             case .function("scheme", let args):
                 let reference = try SchemeReference(args, at: position)
                 out.append(.color(try scheme(named: reference.name, at: position)[reference.role]))
+            case .function("sibling-index", _):
+                out.append(.number(Double(index), unit: nil))
             case .function(let name, let args) where args.contains(where: \.needsSubstitution):
                 out.append(.function(name, try args.map {
-                    try resolve($0, in: custom, at: position, depth: depth + 1)
+                    try resolve($0, in: custom, index: index, at: position, depth: depth + 1)
                 }))
             default:
                 out.append(component)

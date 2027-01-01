@@ -246,6 +246,27 @@ struct SceneLayoutTests {
         #expect(children[2].style.borderRadius.topRight == 8)
     }
 
+    @Test("sibling-index() counts shown items, not spacers, and a container's nodes")
+    func siblingIndex() throws {
+        let config = try ConfigLoader.parse("""
+        bar { spacer; item "gone" module="data"; item "a" module="text"; item "b" module="text" }
+        """)
+        let builder = SceneBuilder(cascade: Cascade(stylesheet: try Stylesheet.parse("""
+        item { min-width: calc(sibling-index() * 50pt) }
+        text { padding: 0 calc((sibling-index() - 1) * 4pt) }
+        """)), metrics: metrics)
+        let row = Node(.row(Container(children: [.text("x"), .text("y"), .text("z")])))
+        var states: [String: ModuleHost.ItemState] = [:]
+        states["gone"] = ModuleHost.ItemState(result: RenderResult(visible: false), rendered: true)
+        states["a"] = ModuleHost.ItemState(result: RenderResult(content: .text("a")), rendered: true)
+        states["b"] = ModuleHost.ItemState(result: RenderResult(content: row), rendered: true)
+        let scene = builder.build(bar: config.bars[0], display: display(),
+                                  items: config.bars[0].items, states: states)
+        let items = scene.rows[0].items.filter { $0.kind == .item }
+        #expect(items.map(\.style.minWidth) == [50, 100])
+        #expect(items[1].content?.children.map(\.style.padding.left) == [0, 4, 8])
+    }
+
     @Test("an item whose module says invisible is not laid out")
     func invisible() throws {
         let config = try ConfigLoader.parse("""

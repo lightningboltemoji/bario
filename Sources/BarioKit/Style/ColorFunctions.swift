@@ -215,6 +215,9 @@ public struct ColorMix: Sendable, Hashable {
 // MARK: - Parsing
 
 extension CSSValue {
+    /// The colour functions whose arguments are channels.
+    static let channelFunctions: Set<String> = ["rgb", "rgba", "hsl", "hsla", "oklab", "oklch"]
+
     static func colorFunction(_ name: String, _ args: [[CSSComponent]],
                               at position: CSSPosition) throws -> Color {
         switch name {
@@ -328,6 +331,11 @@ extension CSSValue {
     private static func channel(_ component: CSSComponent, _ spec: RelativeColor.Space.Channel,
                                 keywords: [String], function: String,
                                 at position: CSSPosition) throws -> ColorCalc {
+        let functions = CalcFunctions<ColorCalc>(
+            position: position,
+            leaf: { try channel($0, spec, keywords: keywords, function: function, at: position) },
+            operation: { .operation($0, $1, $2) }, least: { .minimum($0) }, most: { .maximum($0) })
+        if let value = try functions.evaluate(component) { return value }
         switch component {
         case .number(let value, let unit):
             return .number(try channelValue(value, unit: unit, spec, written: component.text,
@@ -344,33 +352,6 @@ extension CSSValue {
                                + keywords.dropLast().joined(separator: ", ") + " and alpha", at: position)
             }
             return .channel(word)
-        case .function("calc", let args), .function("", let args):
-            guard args.count == 1, !args[0].isEmpty else {
-                throw CSSError("'\(component.text)' takes one expression, with no commas", at: position)
-            }
-            var parser = CalcParser(tokens: args[0], position: position) { leaf in
-                try channel(leaf, spec, keywords: keywords, function: function, at: position)
-            }
-            return try parser.parse()
-        case .function(let name, let args) where name == "min" || name == "max" || name == "clamp":
-            guard args.allSatisfy({ !$0.isEmpty }), name == "clamp" ? args.count == 3 : !args.isEmpty else {
-                throw CSSError(name == "clamp"
-                               ? "clamp() takes a least, a value and a most, as in clamp(0.02, c, 0.1)"
-                               : "\(name)() takes one or more values separated by commas, as in \(name)(c, 0.1)",
-                               at: position)
-            }
-            let terms = try args.map { arg in
-                var parser = CalcParser(tokens: arg, position: position) { leaf in
-                    try channel(leaf, spec, keywords: keywords, function: function, at: position)
-                }
-                return try parser.parse()
-            }
-            switch name {
-            case "min": return .minimum(terms)
-            case "max": return .maximum(terms)
-            // As in CSS: the least wins over the most when they cross.
-            default: return .maximum([terms[0], .minimum([terms[1], terms[2]])])
-            }
         default:
             throw CSSError("'\(component.text)' is not a \(spec.label) for \(function)()", at: position)
         }
@@ -433,67 +414,5 @@ extension CSSValue {
                            alpha: min(1, p1 + p2))
         if let x = a.color.constant, let y = b.color.constant { return .rgba(mix.evaluate(x, y)) }
         return .mixed(mix)
-    }
-}
-
-/// `calc()` inside a colour channel: `+` and `-` below `*` and `/`, left to right, with
-/// parentheses or a nested `calc()` to group.
-private struct CalcParser {
-    var tokens: [CSSComponent]
-    var position: CSSPosition
-    let leaf: (CSSComponent) throws -> ColorCalc
-    var index = 0
-
-    init(tokens: [CSSComponent], position: CSSPosition, leaf: @escaping (CSSComponent) throws -> ColorCalc) {
-        self.tokens = tokens
-        self.position = position
-        self.leaf = leaf
-    }
-
-    mutating func parse() throws -> ColorCalc {
-        let value = try sum()
-        guard index == tokens.count else {
-            throw CSSError("calc(\(tokens.text)) needs an operator before '\(tokens[index].text)'; "
-                           + "+ and - need a space on each side", at: position)
-        }
-        return value
-    }
-
-    private mutating func sum() throws -> ColorCalc {
-        var value = try product()
-        while index < tokens.count, case .delim(let op) = tokens[index], op == "+" || op == "-" {
-            index += 1
-            value = .operation(op, value, try product())
-        }
-        return value
-    }
-
-    private mutating func product() throws -> ColorCalc {
-        var value = try operand()
-        while index < tokens.count {
-            let op: Character
-            switch tokens[index] {
-            case .delim("*"): op = "*"
-            case .slash: op = "/"
-            default: return value
-            }
-            index += 1
-            value = .operation(op, value, try operand())
-        }
-        return value
-    }
-
-    private mutating func operand() throws -> ColorCalc {
-        guard index < tokens.count else {
-            throw CSSError("calc(\(tokens.text)) ends with an operator", at: position)
-        }
-        let token = tokens[index]
-        switch token {
-        case .delim, .slash:
-            throw CSSError("calc(\(tokens.text)) has '\(token.text)' where a value belongs", at: position)
-        default:
-            index += 1
-            return try leaf(token)
-        }
     }
 }

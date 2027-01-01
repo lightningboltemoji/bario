@@ -91,6 +91,7 @@ public struct Style: Sendable, Hashable {
 
     public mutating func apply(_ property: StyleProperty, _ value: [CSSComponent],
                                at position: CSSPosition) throws {
+        let value = try value.calculated(at: position)
         switch property {
         case .padding: padding = try CSSValue.insets(value, at: position)
         case .margin: margin = try CSSValue.insets(value, at: position)

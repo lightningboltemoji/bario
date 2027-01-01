@@ -259,6 +259,68 @@ struct StyleTests {
         #expect(resolved.transition(for: "background")?.duration == 0.12)
     }
 
+    @Test("calc(), min(), max() and clamp() work wherever a number does")
+    func calc() throws {
+        let resolved = try style("""
+        :root { --gap: 3pt }
+        item {
+          padding: calc(2pt + 1pt * 2) calc((1 + 2) * 3pt);
+          gap: calc(var(--gap) / 2);
+          width: clamp(10pt, 200pt, 40pt);
+          opacity: min(0.5, 0.25 * 3);
+          border: calc(1pt + 1px) #333;
+          transform: translateX(calc(-1 * var(--gap))) rotate(calc(0.25turn + 10deg));
+          transition: opacity calc(0.1s + 50ms) cubic-bezier(0.3, calc(1 + 0.5), 0.5, 1) max(10ms, 20ms);
+          color: color-mix(in srgb, white calc(10% * 2), black);
+        }
+        """, [StyleNode(type: "bar"), StyleNode(type: "item")])
+        #expect(resolved.padding == Insets(top: 4, right: 9, bottom: 4, left: 9))
+        #expect(resolved.gap == 1.5)
+        #expect(resolved.width == 40)
+        #expect(resolved.opacity == 0.5)
+        #expect(resolved.borderWidth == Insets(2))
+        #expect(resolved.transform.translateX == -3)
+        #expect(resolved.transform.rotate == 100)
+        let transition = try #require(resolved.transition(for: "opacity"))
+        #expect(abs(transition.duration - 0.15) < 1e-9)
+        #expect(transition.delay == 0.02)
+        #expect(transition.easing == .cubicBezier(0.3, 1.5, 0.5, 1))
+        #expect(abs((resolved.color.constant?.r ?? 0) - 0.2) < 1e-6)
+    }
+
+    @Test("sums that don't come to one quantity say why, where they are written")
+    func calcErrors() {
+        let cases: [(String, String)] = [
+            ("gap: calc(1pt + 20ms)", "'1pt' and '20ms' are in different units"),
+            ("gap: calc(1 + 2pt)", "'1' and '2pt' are in different units"),
+            ("gap: max(1pt, 2)", "'1pt' and '2' are in different units"),
+            ("gap: calc(2pt * 3pt)", "one side of * is a plain number"),
+            ("gap: calc(2pt / 0)", "not by 0"),
+            ("gap: calc(red * 2)", "'red' isn't one"),
+            ("gap: calc(2pt +3pt)", "needs an operator before '3pt'"),
+            ("gap: calc(2s)", "lengths are in pt"),
+            ("gap: clamp(1pt, 2pt)", "clamp() takes a least, a value and a most"),
+            ("gap: calc(sibling-index(2) * 1pt)", "sibling-index() takes nothing"),
+        ]
+        for (declaration, expected) in cases {
+            let message = message("item {\n  \(declaration) }")
+            #expect(message.contains(expected), "\(declaration) → \(message)")
+            #expect(message.contains(":2:"), "\(declaration) → \(message)")
+        }
+    }
+
+    @Test("sibling-index() is a node's place among its siblings, in var() and @starting-style too")
+    func siblingIndex() throws {
+        let css = """
+        item { --turn: calc((sibling-index() - 1) * 30ms); transition: opacity 100ms linear var(--turn); }
+        @starting-style { item { transform: translateX(calc(sibling-index() * -2pt)); } }
+        """
+        let third = StyleNode(type: "item", index: 3)
+        #expect(try abs((style(css, [third]).transition(for: "opacity")?.delay ?? 0) - 0.06) < 1e-9)
+        let cascade = Cascade(stylesheet: try Stylesheet.parse(css))
+        #expect(cascade.startingStyle(for: [third])?.transform.translateX == -6)
+    }
+
     @Test("a linear gradient background")
     func gradients() throws {
         let resolved = try style("item { background: linear-gradient(90deg, #000, #fff 80%) }",

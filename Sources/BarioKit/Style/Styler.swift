@@ -122,9 +122,9 @@ public struct Styler: Sendable {
         }
     }
 
-    /// A run of shown siblings. `:first-child`, `:last-child` and `:only-child` count only
-    /// these, so a hidden item does not leave a hole in a group's corner radii. Spacers are the
-    /// space between things, not things, so they do not count either.
+    /// A run of shown siblings. `:first-child`, `:last-child`, `:only-child` and
+    /// `sibling-index()` count only these, so a hidden item does not leave a hole in a group's
+    /// corner radii. Spacers are the space between things, not things, so they do not count either.
     private func siblings(_ configs: [ItemConfig], parentPath: [StyleNode], parentStyle: Style,
                           shown: Shown, interaction: Interaction) -> [StyledItem] {
         let ranked = configs.indices.filter { configs[$0].kind != .spacer }
@@ -134,13 +134,14 @@ public struct Styler: Sendable {
             if index == ranked.last { structural.insert(.lastChild) }
             if ranked.count == 1, index == ranked.first { structural.insert(.onlyChild) }
             return style(configs[index], parentPath: parentPath, parentStyle: parentStyle,
-                         shown: shown, interaction: interaction, structural: structural)
+                         shown: shown, interaction: interaction, structural: structural,
+                         place: (ranked.firstIndex(of: index) ?? 0) + 1)
         }
     }
 
     private func style(_ config: ItemConfig, parentPath: [StyleNode], parentStyle: Style,
                        shown: Shown, interaction: Interaction,
-                       structural: Set<StyleState>) -> StyledItem {
+                       structural: Set<StyleState>, place: Int) -> StyledItem {
         let state = shown.states[config.name]
         var itemStates = structural
         if interaction.hovered == config.name { itemStates.insert(.hover) }
@@ -160,7 +161,7 @@ public struct Styler: Sendable {
         case .module: type = "item"
         }
         let path = parentPath + [StyleNode(type: type, id: config.name, classes: classes,
-                                           states: itemStates)]
+                                           states: itemStates, index: place)]
         let style = itemStyle(config, path: path, parentStyle: parentStyle)
         var item = StyledItem(config: config, style: style, states: itemStates, classes: classes,
                               tooltip: state?.result.tooltip, path: path, parentStyle: parentStyle)
@@ -211,7 +212,8 @@ public struct Styler: Sendable {
             if interaction.open == index { states.insert(.open) }
         }
         let path = parentPath + [StyleNode(type: node.typeName, id: node.id,
-                                           classes: Set(node.classes), states: states)]
+                                           classes: Set(node.classes), states: states,
+                                           index: (index.last ?? 0) + 1)]
         let style = cascade.style(for: path, inheriting: parentStyle).style
         var styled = SceneNode(kind: node.kind, style: style, id: node.id, classes: node.classes)
         styled.actions = node.actions

@@ -60,7 +60,7 @@ public indirect enum CSSComponent: Sendable, Hashable {
     public var isComma: Bool { self == .comma }
 
     /// The functions the cascade replaces before any property parser sees a value.
-    public static let substituted: Set<String> = ["var", "wallpaper", "scheme"]
+    public static let substituted: Set<String> = ["var", "wallpaper", "scheme", "sibling-index"]
     /// The ones that read the wallpaper's colours, which a bar's first frame waits for.
     public static let fromWallpaper: Set<String> = ["wallpaper", "scheme"]
 
@@ -617,6 +617,10 @@ struct CSSParser {
             guard case .function(let name, let args) = component else { continue }
             if name == "wallpaper" { _ = try WallpaperReference(args, at: position) }
             if name == "scheme" { _ = try SchemeReference(args, at: position) }
+            if name == "sibling-index", args.contains(where: { !$0.isEmpty }) {
+                throw CSSError("sibling-index() takes nothing: it is the node's own place among its siblings",
+                               at: position)
+            }
             for arg in args { try checkSubstitutions(arg, at: position) }
         }
     }
