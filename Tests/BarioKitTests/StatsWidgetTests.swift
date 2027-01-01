@@ -1,4 +1,5 @@
 import AppKit
+import Metal
 import Synchronization
 import Testing
 @testable import BarioKit
@@ -492,7 +493,7 @@ struct SmoothGraphTests {
 
     init() { compositor = Compositor(host: host) }
 
-    func commit(_ values: [Double?]) throws {
+    func commit(_ values: [Double?], at time: CFTimeInterval? = nil) throws {
         let config = try ConfigLoader.parse(#"bar { item "g" module="text" }"#)
         let sheet = try Stylesheet.parse("bar { padding: 0 } item { padding: 0; background: none }")
         let display = DisplayInfo(displayID: 1, name: "T", frame: CGRect(x: 0, y: 0, width: 200, height: 900),
@@ -503,7 +504,7 @@ struct SmoothGraphTests {
             .build(bar: config.bars[0], display: display, items: config.bars[0].items, states: states)
         compositor.commit(Presentation(scene: scene, hole: Hole(), isMoving: false),
                           inputs: Compositor.Inputs(backdrop: BackdropImage(), resolver: ColorResolver(dark: false),
-                                                    scale: 2),
+                                                    scale: 2, animationTime: time),
                           sceneChanged: true)
     }
 
@@ -523,14 +524,38 @@ struct SmoothGraphTests {
         #expect(strip.animation(forKey: "bario.scroll") == nil, "one set of values has no period yet")
 
         try commit([nil, 0.2, 0.4, 0.6, 0.8])
-        let slide = try #require(strip.animation(forKey: "bario.scroll") as? CABasicAnimation)
+        // 13⅓pt at 2x is 27 jumps of a pixel or less, the last of them the next sample's redraw.
+        let slide = try #require(strip.animation(forKey: "bario.scroll") as? CAKeyframeAnimation)
         #expect(slide.keyPath == "transform.translation.x")
-        #expect((slide.toValue as? Double).map { abs($0 + 40.0 / 3) < 0.01 } == true)
+        #expect(slide.calculationMode == .discrete, "a continuous slide never lets the window server rest")
+        let stops = try #require(slide.values as? [CGFloat])
+        #expect(stops.count == 27 && stops.first == 0)
+        #expect(stops.last.map { abs(Double($0) + 40.0 / 3 * 26 / 27) < 0.01 } == true)
 
         // The same values again (a style change, say) do not restart the slide.
         let slidAt = record.slidAt
         try commit([nil, 0.2, 0.4, 0.6, 0.8])
         #expect(record.slidAt == slidAt)
+    }
+
+    @Test("the window server sleeps between a smooth graph's jumps")
+    func rests() throws {
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let target = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 400, height: 48,
+                                                              mipmapped: false)
+        target.usage = [.renderTarget, .shaderRead]
+        let renderer = CARenderer(mtlTexture: try #require(device.makeTexture(descriptor: target)))
+        host.bounds = CGRect(x: 0, y: 0, width: 400, height: 48)
+        renderer.layer = host
+        renderer.bounds = host.bounds
+        // 27 jumps over 27 seconds is one a second.
+        try commit([nil, nil, 0.2, 0.4, 0.6], at: 1_000)
+        try commit([nil, 0.2, 0.4, 0.6, 0.8], at: 1_027)
+        CATransaction.flush()
+        renderer.beginFrame(atTime: 1_027.25, timeStamp: nil)
+        let next = renderer.nextFrameTime()
+        renderer.endFrame()
+        #expect(abs(next - 1_028) < 0.01, "the next frame is due at the next jump")
     }
 }
 

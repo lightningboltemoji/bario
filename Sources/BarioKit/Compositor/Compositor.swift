@@ -487,8 +487,8 @@ public final class Compositor {
 
     /// A smooth graph: a strip one step wider than the node, with the newest value just past
     /// the right edge, inside a layer that clips to the node. When the values change the strip
-    /// is drawn again and slid one step left over as long as the last change took, so the next
-    /// sample lands exactly where the slide ends. The window server runs the slide; bario
+    /// is drawn again and slid one step left, a pixel at a time, over as long as the last change
+    /// took; the last jump is the next sample's redraw. The window server runs the slide; bario
     /// draws once per sample, as it would for a graph that steps.
     private func applyScroller(_ node: SceneNode, graph: Graph, style: Style, colors: ColorResolver,
                                record: NodeRecord, walk: Walk, report: inout CommitReport) -> CALayer {
@@ -512,9 +512,13 @@ public final class Compositor {
         if drawnValues != graph.values {
             let now = walk.inputs.animationTime ?? CACurrentMediaTime()
             if let last = record.slidAt, drawnValues != nil, step > 0 {
-                let slide = CABasicAnimation(keyPath: "transform.translation.x")
-                slide.fromValue = 0
-                slide.toValue = -step
+                // Discrete, because a continuous slide has the window server composite at every
+                // refresh for as long as the graph is on screen.
+                let jumps = max(1, Int((step * walk.inputs.scale).rounded(.up)))
+                let slide = CAKeyframeAnimation(keyPath: "transform.translation.x")
+                slide.calculationMode = .discrete
+                slide.values = (0..<jumps).map { -step * CGFloat($0) / CGFloat(jumps) }
+                slide.keyTimes = (0...jumps).map { NSNumber(value: Double($0) / Double(jumps)) }
                 // A sample that never came would hold the slide still for ever; a gap that long
                 // is a pause, and the next one starts over.
                 slide.duration = min(max(now - last, 0.05), 30)
