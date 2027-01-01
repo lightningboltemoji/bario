@@ -171,7 +171,7 @@ public final class ModuleHost {
     /// An open menu's render finished and it looks different, or it rendered for the first time.
     public var onMenuRendered: (@MainActor (String) -> Void)?
 
-    public static let renderBudget = 0.050
+    public let renderBudget: Double
     /// A menu's: it renders when it opens and when what it read changes, and nothing waits on it
     /// but the menu, which may be reading another app's menu bar.
     public static let menuRenderBudget = 0.250
@@ -179,8 +179,10 @@ public final class ModuleHost {
     /// How long a new module's first render waits for state before rendering without it.
     public let firstStateDeadline: Double
 
-    public init(store: StateStore = StateStore(), firstStateDeadline: Double = 0.25) {
+    public init(store: StateStore = StateStore(), renderBudget: Double = 0.050,
+                firstStateDeadline: Double = 0.25) {
         self.store = store
+        self.renderBudget = renderBudget
         self.firstStateDeadline = firstStateDeadline
         Task { [store, weak self] in
             await store.onDirty { [weak self] names in
@@ -443,7 +445,7 @@ public final class ModuleHost {
         do {
             // Under memory pressure every render can overrun, and throwing each one away would
             // freeze the item on whatever it showed last. So a late one lands when it finishes.
-            let result = try await withBudget(ModuleHost.renderBudget, late: { [weak self] outcome in
+            let result = try await withBudget(renderBudget, late: { [weak self] outcome in
                 guard case .success(let result) = outcome else { return }
                 Task { @MainActor in
                     guard let self, let next = await self.landing(result, number: number, read: reader,

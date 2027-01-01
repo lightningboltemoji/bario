@@ -968,7 +968,9 @@ final class Harness {
 
     let clock = TestClock()
     let scheduler: ManualScheduler
-    let host = ModuleHost()
+    /// A render's budget is real time whatever the clock says, so it's longer than any test
+    /// holds a render.
+    let host = ModuleHost(renderBudget: 30)
     let loop: FrameLoop
     private(set) var surfaces: [RecordingSurface] = []
     var surface: RecordingSurface { surfaces[0] }
