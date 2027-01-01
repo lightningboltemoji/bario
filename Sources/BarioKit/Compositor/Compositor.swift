@@ -487,9 +487,9 @@ public final class Compositor {
 
     /// A smooth graph: a strip one step wider than the node, with the newest value just past
     /// the right edge, inside a layer that clips to the node. When the values change the strip
-    /// is drawn again and slid one step left, a pixel at a time, over as long as the last change
-    /// took; the last jump is the next sample's redraw. The window server runs the slide; bario
-    /// draws once per sample, as it would for a graph that steps.
+    /// is drawn again and slid one step left, a quarter pixel at a time, over as long as the last
+    /// change took; the last jump is the next sample's redraw. The window server runs the slide;
+    /// bario draws once per sample, as it would for a graph that steps.
     private func applyScroller(_ node: SceneNode, graph: Graph, style: Style, colors: ColorResolver,
                                record: NodeRecord, walk: Walk, report: inout CommitReport) -> CALayer {
         let clip = record.leaf ?? factory.make()
@@ -513,8 +513,9 @@ public final class Compositor {
             let now = walk.inputs.animationTime ?? CACurrentMediaTime()
             if let last = record.slidAt, drawnValues != nil, step > 0 {
                 // Discrete, because a continuous slide has the window server composite at every
-                // refresh for as long as the graph is on screen.
-                let jumps = max(1, Int((step * walk.inputs.scale).rounded(.up)))
+                // refresh for as long as the graph is on screen. Jumps of a whole pixel show as
+                // ticks; a quarter of one is blended into its neighbours.
+                let jumps = max(1, Int((step * walk.inputs.scale * 4).rounded(.up)))
                 let slide = CAKeyframeAnimation(keyPath: "transform.translation.x")
                 slide.calculationMode = .discrete
                 slide.values = (0..<jumps).map { -step * CGFloat($0) / CGFloat(jumps) }

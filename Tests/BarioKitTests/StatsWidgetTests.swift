@@ -524,13 +524,14 @@ struct SmoothGraphTests {
         #expect(strip.animation(forKey: "bario.scroll") == nil, "one set of values has no period yet")
 
         try commit([nil, 0.2, 0.4, 0.6, 0.8])
-        // 13⅓pt at 2x is 27 jumps of a pixel or less, the last of them the next sample's redraw.
+        // 13⅓pt at 2x is 107 jumps of a quarter pixel or less, the last of them the next
+        // sample's redraw.
         let slide = try #require(strip.animation(forKey: "bario.scroll") as? CAKeyframeAnimation)
         #expect(slide.keyPath == "transform.translation.x")
         #expect(slide.calculationMode == .discrete, "a continuous slide never lets the window server rest")
         let stops = try #require(slide.values as? [CGFloat])
-        #expect(stops.count == 27 && stops.first == 0)
-        #expect(stops.last.map { abs(Double($0) + 40.0 / 3 * 26 / 27) < 0.01 } == true)
+        #expect(stops.count == 107 && stops.first == 0)
+        #expect(stops.last.map { abs(Double($0) + 40.0 / 3 * 106 / 107) < 0.01 } == true)
 
         // The same values again (a style change, say) do not restart the slide.
         let slidAt = record.slidAt
@@ -548,14 +549,14 @@ struct SmoothGraphTests {
         host.bounds = CGRect(x: 0, y: 0, width: 400, height: 48)
         renderer.layer = host
         renderer.bounds = host.bounds
-        // 27 jumps over 27 seconds is one a second.
+        // 107 jumps over 26.75 seconds is four a second.
         try commit([nil, nil, 0.2, 0.4, 0.6], at: 1_000)
-        try commit([nil, 0.2, 0.4, 0.6, 0.8], at: 1_027)
+        try commit([nil, 0.2, 0.4, 0.6, 0.8], at: 1_026.75)
         CATransaction.flush()
-        renderer.beginFrame(atTime: 1_027.25, timeStamp: nil)
+        renderer.beginFrame(atTime: 1_026.85, timeStamp: nil)
         let next = renderer.nextFrameTime()
         renderer.endFrame()
-        #expect(abs(next - 1_028) < 0.01, "the next frame is due at the next jump")
+        #expect(abs(next - 1_027) < 0.01, "the next frame is due at the next jump")
     }
 }
 
